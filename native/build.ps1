@@ -1,6 +1,6 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([string]$OutputDirectory)
+param([string]$OutputDirectory, [switch]$IncludeHostedObserver)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $root 'dist' }
@@ -12,7 +12,7 @@ $installation = & $finder -latest -products '*' -requires Microsoft.VisualStudio
 if (!$installation) { throw 'Visual Studio x64 C++ tools could not be located.' }
 $vcvars = Join-Path $installation 'VC/Auxiliary/Build/vcvars64.bat'
 $target = Join-Path $destination.FullName 'BetterHevc.Check.exe'
-& (Join-Path $PSScriptRoot 'compile.cmd') $vcvars $intermediate.FullName $target
+& (Join-Path $PSScriptRoot 'compile.cmd') $vcvars $intermediate.FullName $target $(if ($IncludeHostedObserver) { Join-Path $destination.FullName 'RunHostedObserver.exe' })
 if ($LASTEXITCODE) { throw "Native helper compilation failed ($LASTEXITCODE)." }
 Get-Item -LiteralPath $target | Select-Object FullName,Length
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'

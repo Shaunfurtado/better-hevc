@@ -5,7 +5,8 @@ param(
     [string]$Helper,
     [string]$Ffmpeg = 'ffmpeg.exe',
     [string]$FixtureDirectory,
-    [ValidateSet('Main','Main10','444')][string]$Profile = 'Main'
+    [ValidateSet('Main','Main10','444')][string]$Profile = 'Main',
+    [switch]$HostedMediumObserver
 )
 $ErrorActionPreference = 'Stop'
 $kit = (Get-Item -LiteralPath $DesktopDirectory).FullName
@@ -42,7 +43,13 @@ function Observe([string]$format) {
     # ObserveOnly retains negative baseline results. Each invocation generates new
     # filenames, verifies the named app window and closes its own test session.
     try {
-        $report = ((& $harness @test -Profile $format -ObserveOnly) | Out-String) | ConvertFrom-Json
+        if ($HostedMediumObserver) {
+            Assert-NoCompetingPackage
+            $observer = Join-Path $PSScriptRoot '../.github/scripts/Observe-HostedStockApps.ps1'
+            $report = ((& $observer -Profile $format) | Out-String) | ConvertFrom-Json
+        } else {
+            $report = ((& $harness @test -Profile $format -ObserveOnly) | Out-String) | ConvertFrom-Json
+        }
     } catch {
         Write-Host $_.ScriptStackTrace
         throw

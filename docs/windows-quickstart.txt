@@ -4,7 +4,7 @@ Better HEVC for Windows 11 x64
 2. Drop an original MOV or MP4 onto the window. Windows checks the Explorer thumbnail and HEVC frame separately.
 3. Choose Open in Photos or Open in Media Player to open the original recording.
 
-For missing thumbnails, choose Thumbnail setup, then Enable thumbnails. The first setup downloads Icaros from its publisher. Large icons in Explorer show the previews. To undo the change, reopen Thumbnail setup and choose Restore previous handlers.
+For missing thumbnails, choose Thumbnail setup, then Enable thumbnails. The first setup downloads Icaros from its publisher. On Windows builds that cannot unpack the archive, setup also downloads a verified temporary 7-Zip extractor (about 2.4 MB). Large icons in Explorer show the previews. To undo the change, reopen Thumbnail setup and choose Restore previous handlers.
 
 For a supported phone file without a Windows decoder, Register device codec can recover a manufacturer package already staged on Windows 11 24H2 or later. Device codec in Store opens Microsoft's official manufacturer listing. Availability depends on the device. The portable kit does not include a Microsoft codec.
 

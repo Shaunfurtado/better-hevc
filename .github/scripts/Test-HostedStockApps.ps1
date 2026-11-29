@@ -5,8 +5,18 @@ $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $work = [IO.Directory]::CreateDirectory((Join-Path $repo 'build/host-stock-output')).FullName
 function Test-StockDesktop {
+    $env:BETTER_HEVC_HOSTED_STOCK_APPS = 'disposable'
     $test = Join-Path $repo 'native/Test-DesktopStockApps.ps1'
-    & $test -DesktopDirectory (Join-Path $repo 'build/host-test/arm64/desktop') -Helper (Join-Path $repo 'build/host-test/BetterHevc.Check.exe') -FixtureDirectory (Join-Path $repo 'native/tests/fixtures')
+    $start = Get-Date
+    try {
+        & $test -DesktopDirectory (Join-Path $repo 'build/host-test/arm64/desktop') -Helper (Join-Path $repo 'build/host-test/BetterHevc.Check.exe') -FixtureDirectory (Join-Path $repo 'native/tests/fixtures') -HostedMediumObserver
+    } finally {
+        foreach ($channel in 'Microsoft-Windows-AppModel-Runtime/Admin','Microsoft-Windows-TWinUI/Operational','Application') {
+            $events = @(Get-WinEvent -FilterHashtable @{LogName=$channel; StartTime=$start} -MaxEvents 300 -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'Microsoft.Windows.Photos|Microsoft.ZuneMusic|Photos.exe|Microsoft.Media.Player' })
+            Write-Host "$channel app events: $($events.Count)"
+            $events | Select-Object -First 15 TimeCreated,Id,LevelDisplayName,Message | Format-List | Out-Host
+        }
+    }
 }
 if ($Capture) {
     if ($Capture -notmatch '^[0-9a-f]{32}$' -or !(Test-Path -LiteralPath (Join-Path $work "$Capture.request"))) { throw 'Unrecognized capture.' }

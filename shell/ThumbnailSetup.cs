@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -9,6 +10,8 @@ namespace BetterHevc.Shell
 {
     internal sealed class ThumbnailSetup : Form
     {
+        [DllImport("kernel32.dll",SetLastError=true)]
+        static extern bool IsWow64Process2(IntPtr process,out ushort processMachine,out ushort nativeMachine);
         readonly Button enable = new Button(), restore = new Button();
         readonly Label status = new Label();
         readonly CancellationTokenSource closing = new CancellationTokenSource();
@@ -93,6 +96,12 @@ namespace BetterHevc.Shell
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            ushort processMachine, nativeMachine;
+            if (!IsWow64Process2(new IntPtr(-1),out processMachine,out nativeMachine) || nativeMachine != 0x8664) {
+                MessageBox.Show("This thumbnail provider requires x64 Windows on an Intel or AMD processor.",
+                    "Explorer video thumbnails",MessageBoxButtons.OK,MessageBoxIcon.Information);
+                return;
+            }
             Application.Run(new ThumbnailSetup());
         }
     }

@@ -45,7 +45,8 @@ namespace BetterHevc.Shell
         static int Extract(string checker, string fixture, string mode)
         {
             string name = Guid.NewGuid().ToString("N") + Path.GetExtension(fixture);
-            string file = Path.Combine(Environment.GetEnvironmentVariable("RUNNER_TEMP"),name);
+            var scratch = Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Temp"));
+            string file = Path.Combine(scratch.FullName,name);
             File.Copy(fixture,file);
             try {
                 Console.WriteLine("{0} {1}",Path.GetFileName(fixture),mode);

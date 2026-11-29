@@ -18,7 +18,7 @@ jobs:
         shell: powershell
         run: |
           New-Item -ItemType Directory -Path build\host-test | Out-Null
-          .\native\build.ps1 -OutputDirectory build\host-test
+          .\native\build.ps1 -OutputDirectory build\host-test -IncludeHostedObserver
       - name: Cross-compile a native ARM64 desktop transform for the Windows 11 runner
         shell: powershell
         run: .\codec\desktop\Stage-Arm64CI.ps1 -OutputDirectory build\host-test\arm64

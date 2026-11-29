@@ -5,6 +5,22 @@ using System.Text;
 // Reads sparse points from the verified fixture window. No desktop images are saved.
 public static class FixtureBars
 {
+    [ComImport, Guid("2E941141-7F97-4756-BA1D-9DECDE894A3D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IActivationManager
+    {
+        [PreserveSig] int ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string id, [MarshalAs(UnmanagedType.LPWStr)] string args, uint options, out uint process);
+    }
+    public static string ActivateStartEntry(string id)
+    {
+        object manager = Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")));
+        try
+        {
+            uint process;
+            int status = ((IActivationManager)manager).ActivateApplication(id, null, 0, out process);
+            return String.Format("0x{0:X8}, process={1}", status, process);
+        }
+        finally { Marshal.FinalReleaseComObject(manager); }
+    }
     [DllImport("kernel32")] static extern IntPtr OpenProcess(uint access, bool inherit, int process);
     [DllImport("kernel32")] static extern bool CloseHandle(IntPtr handle);
     [DllImport("kernel32", CharSet=CharSet.Unicode)] static extern int GetPackageFamilyName(IntPtr process, ref uint length, StringBuilder family);

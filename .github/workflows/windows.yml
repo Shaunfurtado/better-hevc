@@ -29,6 +29,10 @@ jobs:
       - name: Test system-wide desktop decoding and complete removal on the disposable runner
         shell: powershell
         run: .\codec\desktop\Test-DesktopCodec.ps1 -CheckDefaultPlayer $env:DEFAULT_PLAYER
+  explorer:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
       - name: Check ordinary Explorer video thumbnails and restore prior bindings
         shell: powershell
         env:

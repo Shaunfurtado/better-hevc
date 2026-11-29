@@ -9,7 +9,8 @@ param(
     [switch]$TracePackage,
     [switch]$RequirePackagePlayback,
     [switch]$ObserveOnly,
-    [switch]$IsolatedDesktop
+    [switch]$IsolatedDesktop,
+    [switch]$HostedActivationDiagnostics
 )
 $ErrorActionPreference = 'Stop'
 if (!$Helper) { $Helper = Join-Path $PSScriptRoot '../dist/BetterHevc.Check.exe' }
@@ -104,12 +105,21 @@ function Get-TraceLines {
     if ($tracePath -and (Test-Path -LiteralPath $tracePath)) { Get-Content -LiteralPath $tracePath }
 }
 
-function Wait-WinRtResult($operation, $type) {
+function Wait-WinRtResult($operation, $type, $timeout=2500) {
     $asTask = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
         $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation' + [char]96 + '1'
     } | Select-Object -First 1
     $task = $asTask.MakeGenericMethod($type).Invoke($null,@($operation))
-    if ($task.Wait(2500)) { $task.Result }
+    if ($task.Wait($timeout)) { $task.Result }
+}
+function Open-TargetedFile($package, $path) {
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime
+    $fileType = [Windows.Storage.StorageFile,Windows.Storage,ContentType=WindowsRuntime]
+    $launcher = [Windows.System.Launcher,Windows.System,ContentType=WindowsRuntime]
+    $options = [Windows.System.LauncherOptions,Windows.System,ContentType=WindowsRuntime]::new()
+    $options.TargetApplicationPackageFamilyName = $package.PackageFamilyName
+    $file = Wait-WinRtResult ($fileType::GetFileFromPathAsync($path)) $fileType 4000
+    Wait-WinRtResult ($launcher::LaunchFileAsync($file,$options)) ([bool]) 6000
 }
 function Close-TestMediaSession($package, [string]$name, $priorHandles) {
     # Player can hide the filename in its playback UI. Its media controls still
@@ -151,6 +161,10 @@ function Test-Host($package, [string]$flag, [string]$path) {
     $missingControls = @()
     $explicitMissing = $false
     $explicitOpenError = $false
+    $targeted = $null
+    $startEntry = $null
+    $processesSeen = New-Object 'System.Collections.Generic.HashSet[string]'
+    $lastSnapshot = -2
     $minimum = 0
     $maximum = 0
     try {
@@ -161,6 +175,16 @@ function Test-Host($package, [string]$flag, [string]$path) {
             $restarted = $false
             while ($timer.Elapsed.TotalSeconds -lt 20) {
                 try {
+                    if ($HostedActivationDiagnostics -and !$target -and $timer.Elapsed.TotalSeconds -gt $lastSnapshot+1) {
+                        $lastSnapshot = $timer.Elapsed.TotalSeconds
+                        foreach ($p in Get-Process Photos,Microsoft.Photos,Microsoft.Media.Player,Music.UI -ErrorAction SilentlyContinue) {
+                            if (In-Package $p $package) { [void]$processesSeen.Add("$($p.ProcessName), session=$($p.SessionId), window=$($p.MainWindowHandle -ne 0)") }
+                        }
+                        if ($null -eq $targeted -and $lastSnapshot -gt 4) {
+                            try { $targeted = [string](Open-TargetedFile $package $path) }
+                            catch { $targeted = 'failed 0x' + $_.Exception.HResult.ToString('X8') }
+                        }
+                    }
                     if (!$target) {
                         $target = Get-TargetWindow $package $name
                         if (!$target) { Start-Sleep -Milliseconds 120; continue }
@@ -221,6 +245,14 @@ function Test-Host($package, [string]$flag, [string]$path) {
                 }
             } catch [Windows.Automation.ElementNotAvailableException] { }
         }
+        if ($HostedActivationDiagnostics -and !$namedWindow) {
+            $id = $package.PackageFamilyName + $(if ($flag -eq '--photos') { '!App' } else { '!Microsoft.ZuneMusic' })
+            try {
+                $startEntry = [FixtureBars]::ActivateStartEntry($id)
+                Start-Sleep -Milliseconds 1300
+                $startEntry += ', visiblePackageWindows=' + @(Get-AppViews $package).Count
+            } catch { $startEntry = 'failed 0x' + $_.Exception.HResult.ToString('X8') }
+        }
         $owned = Get-TargetWindow $package $name
         if ($owned -and $owned.Window.Current.NativeWindowHandle -notin $priorHandles) {
             try { $owned.Window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close() }
@@ -254,6 +286,7 @@ function Test-Host($package, [string]$flag, [string]$path) {
         app=$package.Name; version=[string]$package.Version; activated=$activated; activationHresult=$launch.hresult; matchedWindow=$namedWindow
         timelineRangePercent=[Math]::Round(($maximum - $minimum), 1); renderedPatterns=$patterns.Count
         observedControlsOnFailure=$missingControls; reportedMissingCodec=$explicitMissing; reportedOpenError=$explicitOpenError
+        targetedFileLaunch=$targeted; startEntryProbe=$startEntry; earlyProcesses=@($processesSeen | Sort-Object)
         playback=($activated -and $maximum - $minimum -gt 10 -and $patterns.Count -eq 2)
         moduleListRead=$moduleListRead; desktopModule=$desktopModule; microsoftModule=$microsoftModule
         newTraceLines=$newLines.Count; decoderSessions=@($sessions.Values)
