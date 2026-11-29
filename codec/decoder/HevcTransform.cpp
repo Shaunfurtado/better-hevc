@@ -247,7 +247,16 @@ class Transform final
         auto limits = de265_get_security_limits(decoder.get());
         limits->max_image_size_pixels = maxPixels;
         limits->max_NAL_size_bytes = maxPacket;
-        const int threads = std::min<DWORD>(8, GetActiveProcessorCount(ALL_PROCESSOR_GROUPS));
+        DWORD workerLimit = 8;
+        if (!tenBit && UINT64(size.width) * size.height >= UINT64(3840) * 2160 &&
+            MFGetAttributeUINT32(input.Get(), MF_MT_MPEG2_PROFILE, 0) == 1) {
+            // 4K Main benefited from additional WPP workers on AC. The Main 10
+            // gain was small relative to its extra CPU time at the same cap.
+            SYSTEM_POWER_STATUS power{};
+            if (GetSystemPowerStatus(&power) && power.ACLineStatus == 1)
+                workerLimit = 16;
+        }
+        const int threads = std::min(workerLimit, GetActiveProcessorCount(ALL_PROCESSOR_GROUPS));
         if (threads > 1 && !de265_isOK(de265_start_worker_threads(decoder.get(), threads))) {
             decoder.reset();
             return E_FAIL;

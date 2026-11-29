@@ -82,8 +82,18 @@ $start = Get-Date
 $nonce = [Guid]::NewGuid().ToString('N')
 $account = 'bh' + $nonce.Substring(0,10)
 $secure = ConvertTo-SecureString ('Bh!9'+[Guid]::NewGuid().ToString('N')) -AsPlainText -Force
+$channel = 'Microsoft-Windows-BackgroundTaskInfrastructure/Diagnostic'
+$enabledHere = $false
 $user = New-LocalUser -Name $account -Password $secure -AccountExpires (Get-Date).AddHours(2) -Description 'Temporary service CI test'
 try {
+    $channelConfig = [Diagnostics.Eventing.Reader.EventLogConfiguration]::new($channel)
+    try {
+        if (!$channelConfig.IsEnabled) {
+            & wevtutil.exe sl $channel /e:true /q:true
+            if ($LASTEXITCODE) { throw "Could not enable the background-task diagnostic channel ($LASTEXITCODE)." }
+            $enabledHere = $true
+        }
+    } finally { $channelConfig.Dispose() }
     $userGroup = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-545')
     if (!((Get-LocalGroupMember -SID $userGroup).SID.Value -contains $user.SID.Value)) { Add-LocalGroupMember -SID $userGroup -Member $user.Name }
     $sandbox = [IO.Directory]::CreateDirectory((Join-Path $env:ProgramData "BetterHEVC-CI-$nonce")).FullName
@@ -145,6 +155,18 @@ public static extern System.IntPtr FreeSid(System.IntPtr sid);
     }
     throw
 } finally {
+    try {
+        # Direct analytic channels such as this one may only be read offline.
+        if ($enabledHere) { & wevtutil.exe sl $channel /e:false /q:true }
+        $events = @(Get-WinEvent -FilterHashtable @{LogName=$channel; StartTime=$start} -Oldest -MaxEvents 6000 -ErrorAction SilentlyContinue)
+        $relevant = @($events | Where-Object { $_.ToXml() -match 'BetterHEVC|BetterHevcCodecService' })
+        Write-Host "BackgroundTaskInfrastructure diagnostic events: $($events.Count); mentioning the codec: $($relevant.Count)."
+        if (!$relevant.Count) { $relevant = @($events | Select-Object -Last 30) }
+        foreach ($event in $relevant | Select-Object -Last 60) {
+            # XML includes numeric status fields even when the image lacks a localized event description.
+            Write-Host ($event.ToXml())
+        }
+    } catch { Write-Warning "Background task diagnostic query: $($_.Exception.Message)" }
     $p = Get-AppxPackage -User $user.SID.Value -Name BetterHEVC.OpenDecoder -ErrorAction SilentlyContinue
     if ($p -and $testLayout -and $p.InstallLocation -eq $testLayout) { Remove-AppxPackage -User $user.SID.Value -Package $p.PackageFullName -ErrorAction Continue }
     Remove-LocalUser -SID $user.SID

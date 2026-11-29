@@ -18,7 +18,7 @@ $sources = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs' -File | For
 & $csc /nologo /target:winexe /langversion:5 /platform:x64 /optimize+ /warnaserror+ /codepage:65001 "/out:$exe" "/resource:$dll,BetterHevcThumbnail.dll" "/win32manifest:$repo\src\player.manifest" "/win32icon:$repo\src\player.ico" /r:System.Windows.Forms.dll /r:System.Drawing.dll @sources
 if ($LASTEXITCODE) { throw 'The thumbnail setup utility failed to build.' }
 if ($BuildTests) {
-    & cmake --build $work --config Release --target CheckTestPattern
+    & cmake --build $work --config Release --target CheckTestPattern RunHostedThumbnails
     if ($LASTEXITCODE) { throw 'The thumbnail test probe failed to build.' }
     $testExe = Join-Path $work 'RegistrationChecks.exe'
     & $csc /nologo /target:exe /langversion:5 /platform:x64 /codepage:65001 /warnaserror+ "/out:$testExe" "/resource:$dll,BetterHevcThumbnail.dll" "$PSScriptRoot\ThumbnailState.cs" "$PSScriptRoot\ThumbnailEngine.cs" "$PSScriptRoot\tests\RegistrationChecks.cs"

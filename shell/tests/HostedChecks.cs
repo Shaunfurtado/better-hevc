@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Security.Principal;
 
 namespace BetterHevc.Shell
 {
@@ -61,6 +62,11 @@ namespace BetterHevc.Shell
                         Environment.GetEnvironmentVariable("BETTER_HEVC_RUNNER_ENVIRONMENT") == "github-hosted" &&
                         Environment.Is64BitProcess, "Requires an explicitly opted-in disposable hosted x64 runner.");
                 Require(args.Length == 4,"Expected checker, HEVC MOV, HEVC MP4 and H.264 MP4.");
+                using (var identity = WindowsIdentity.GetCurrent()) {
+                    var elevated = new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+                    Console.WriteLine("Test profile has an enabled Administrators group: {0}",elevated);
+                    Require(!elevated,"Per-user COM must be tested in a standard-user process.");
+                }
                 string checker = args[0];
                 int inventory = Run(checker,"--clean-inventory");
                 Require(inventory != 77,"This Windows image has no working Shell thumbnail cache.");

@@ -19,7 +19,7 @@ Microsoft's catalog assigns `Microsoft.HEVCVideoExtension` to **HEVC Video Exten
 
 ## Performance and supported inputs
 
-Without the frame-hashing pass, the in-process software transform decoded the original 1080p Main recording at a median 96.6 fps and the 4K Main recording at 27.0 fps. The synthetic 4K Main 10 input reached 26.1 fps. The two 4K inputs were recorded or generated at 30 fps. The [direct decoder audit](../codec/decoder/README.md) includes latency to first frame, CPU time, peak working set and run ranges.
+Without the frame-hashing pass, the in-process software transform decoded the original 1080p Main recording at a median 96.6 fps and the 4K Main recording at 28.2 fps. The synthetic 4K Main 10 input reached 26.1 fps. The two 4K inputs were recorded or generated at 30 fps. The [direct decoder audit](../codec/decoder/README.md) includes latency to first frame, CPU time, peak working set and run ranges.
 
 On a Ryzen 7 5800H, the packaged software transform took a median 1.10 s for 60 frames of 1080p Main, 1.86 s for 60 frames of 1080p Main 10 and 3.98 s for 30 frames of 4K Main 10. The corresponding direct calls took 0.56 s, 1.05 s and 2.48 s. Timings include starting the client, parsing, decode, output transfer and hashing all pixels. The package path fell short of real time at 4K Main 10 on this computer. The [performance report](../codec/package/README.md) includes ranges, repeat counts and reproduction commands.
 

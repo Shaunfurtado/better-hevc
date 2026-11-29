@@ -88,6 +88,10 @@ namespace BetterHevc.Shell
                     return;
                 } catch (IOException) { cancel.ThrowIfCancellationRequested(); }
             }
+            ExtractPortable(zip,dest,report,cancel);
+        }
+        static void ExtractPortable(string zip, string dest, Action<string> report, CancellationToken cancel)
+        {
             // Some inbox tar versions cannot unpack ZIP method 14 (LZMA). Get the
             // two official portable pieces only when needed; never search PATH.
             report("Downloading the verified 7-Zip extractor for this Windows version (2.4 MB)…");

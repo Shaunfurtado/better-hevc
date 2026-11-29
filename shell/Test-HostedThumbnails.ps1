@@ -9,5 +9,5 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:BETTER_HEVC_RUNNER_ENVIRONMENT -ne '
 $repo = Split-Path $PSScriptRoot -Parent
 & (Join-Path $PSScriptRoot 'build.ps1') -BuildTests
 $tools = Join-Path $repo 'build/thumbnail-tools'
-& (Join-Path $tools 'HostedChecks.exe') (Join-Path $tools 'Release/CheckTestPattern.exe') (Join-Path $repo 'native/tests/fixtures/Main.mov') (Join-Path $PSScriptRoot 'tests/fixtures/Main10.mp4') (Join-Path $PSScriptRoot 'tests/fixtures/H264.mp4')
+& (Join-Path $tools 'Release/RunHostedThumbnails.exe') (Join-Path $tools 'Release/CheckTestPattern.exe') (Join-Path $repo 'native/tests/fixtures/Main.mov') (Join-Path $PSScriptRoot 'tests/fixtures/Main10.mp4') (Join-Path $PSScriptRoot 'tests/fixtures/H264.mp4')
 if ($LASTEXITCODE) { throw 'Hosted Explorer thumbnail acceptance failed. See the previous diagnostic and restoration output.' }

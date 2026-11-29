@@ -10,6 +10,8 @@ Photos and modern Media Player played both fixtures with the Microsoft decoder l
 
 A second GUI test used a 72-frame, 4:4:4 HEVC MOV with five color bars. The packaged transform explicitly decoded all frames, including samples 24, 48 and 72 at advancing presentation times. In separate instrumented GUI runs, Photos produced no decoder sessions. During the Media Player run two sessions reached their first frame, consistent with preview generation. Neither reached the 24th frame. After removing the package and confirming that only Microsoft's HEVC codec was listed, both apps played freshly named copies of the same MOV and displayed all five bars. Tests used Photos 2026.11090.22001.0 and Media Player 11.2609.11.0.
 
+The verified packaged decoder preview targets **x64**. On a disposable Windows 11 ARM64 build 26200 without Microsoft's HEVC extension, the native ARM64 package registered and appeared in both codec inventories. A separate standard account at medium integrity could read the staged layout. Default WinRT playback changed from a missing-codec error (`0xC00D5212`) to a failed app-service connection (`0xC00DB3B0`). Independent named activation failed with the same connection error and a direct app-service open returned `Unknown`. No service frames were decoded. The ARM64 build remains a CI experiment. [Clean ARM64 run](https://github.com/Shaunfurtado/better-hevc/actions/runs/46291034494/job/141434955990)
+
 | Query | Observed on this machine |
 | --- | --- |
 | WinRT `CodecQuery.FindAllAsync(Video, Decoder, "HEVC")` | Microsoft and Better HEVC; Better HEVC had `IsTrusted = false` |
@@ -67,7 +69,7 @@ $local = Join-Path $env:LOCALAPPDATA "Packages\$($p.PackageFamilyName)\LocalStat
 New-Item -ItemType File -Path (Join-Path $local 'trace.enable') | Out-Null
 ```
 
-Open one clip at a time with **Open with → Photos** or **Media Player**. Verify that picture and playback time both advance. Check `codec-trace.txt` in `$local` before and after each run. A `frame count=1` event means the background decoder returned an actual sample. Every 24th output includes its presentation timestamp. Use progressing timestamps in a single session to distinguish sustained decoding from a thumbnail request. A `registered` line alone shows activation. Another host can also request frames, so isolate these tests. The trace contains session IDs, caller package names when Windows supplies them, events and status codes. Diagnostics require the marker file and never record media names or video content. Remove the package from the test account after the run:
+Open one clip at a time with **Open with → Photos** or **Media Player**. Verify that picture and playback time both advance. Check `codec-trace.txt` in `$local` before and after each run. A `frame count=1` event means the background decoder returned an actual sample. The third output and every 24th output also include their presentation timestamps. Use progressing timestamps in a single session to distinguish sustained decoding from a thumbnail request. A `registered` line alone shows activation. Another host can also request frames, so isolate these tests. The trace contains session IDs, caller package names when Windows supplies them, events and status codes. Diagnostics require the marker file and never record media names or video content. Remove the package from the test account after the run:
 
 ```powershell
 Remove-AppxPackage -Package $p.PackageFullName
