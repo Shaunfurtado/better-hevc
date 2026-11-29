@@ -21,6 +21,9 @@ jobs:
         run: |
           .\codec\decoder\build.ps1
           .\codec\decoder\Test-Pixels.ps1
+      - name: Test system-wide desktop decoding and complete removal on the disposable runner
+        shell: powershell
+        run: .\codec\desktop\Test-DesktopCodec.ps1
       - name: Validate the app-service package
         shell: powershell
         run: .\codec\package\build.ps1
