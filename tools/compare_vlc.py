@@ -155,10 +155,15 @@ def compare(args, psutil):
             raise AuditError("The selected runtime needs a VLC plugin cache for a matched comparison.")
         qt = folder / "desktop"
         (qt / "portable").mkdir(parents=True)
-        for name in ("vlc.exe", "libvlc.dll", "libvlccore.dll"):
+        # A fresh launch named vlc.exe advanced the ordinary VLC preferences'
+        # modification time on the test laptop despite an explicit private config.
+        # A private process name avoided this side effect with identical binaries.
+        qt_exe = qt / "VlcDesktopAudit.exe"
+        shutil.copy2(runtime / "vlc.exe", qt_exe)
+        for name in ("libvlc.dll", "libvlccore.dll"):
             shutil.copy2(runtime / name, qt / name)
         env = dict(os.environ, VLC_PLUGIN_PATH=str(runtime / "plugins"), VLC_DATA_PATH=str(runtime))
-        qt_command = [qt / "vlc.exe", *QT_OPTIONS, "--config=" + str(qt / "portable/vlcrc")]
+        qt_command = [qt_exe, *QT_OPTIONS, "--config=" + str(qt / "portable/vlcrc")]
         log = folder / "validation.log"
         observe([*qt_command, "--verbose=2", "--file-logging", f"--logfile={log}", clip],
                 folder, env, psutil, target_size=warmup["clientPixels"])
@@ -195,7 +200,8 @@ def compare(args, psutil):
                 summary[frontend][metric] = {
                     "min": min(values), "median": statistics.median(values), "max": max(values)
                 }
-        return {"schema": 1, "playerSha256": player_digest,
+        return {"schema": 1, "playerSha256": player_digest, "qtProcessName": qt_exe.name,
+                "qtValidationD3D11VA": "Using D3D11VA" in trace,
                 "engineVersion": warmup["engineVersion"], "clipDurationMs": warmup["durationMs"],
                 "repeats": args.repeats, "summary": summary, "trials": rows}
 
