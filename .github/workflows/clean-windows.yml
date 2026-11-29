@@ -45,24 +45,13 @@ jobs:
         shell: powershell
         run: |
           $stage = (Resolve-Path build\host-test).Path
-          $inputFile = (Resolve-Path codec\fixtures\main.mov).Path
-          Write-Host 'Default Windows reader before registration'
-          & "$stage\BetterHevc.Check.exe" $inputFile
-          Write-Host 'Default Windows.Media.Playback.MediaPlayer before registration'
-          & "$stage\arm64\CheckDefaultPlayer.exe" $inputFile
-          "Default MediaPlayer before registration, process exit $LASTEXITCODE" >> $env:GITHUB_STEP_SUMMARY
+          .\.github\scripts\Test-HostedCodecService.ps1 -Stage $stage -Phase Before
           # Developer Mode is configured only in this disposable CI virtual machine.
           $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
           New-Item -Force -Path $key | Out-Null
           New-ItemProperty -Path $key -Name AllowDevelopmentWithoutDevLicense -PropertyType DWord -Value 1 -Force | Out-Null
           .\codec\package\Manage-DevelopmentPackage.ps1 -Action Install -Layout "$stage\arm64\service\layout"
-          Write-Host 'Explicitly activated Better HEVC service'
-          .\codec\decoder\Test-Pixels.ps1 -Checker "$stage\arm64\service\CheckServiceFrames.exe"
-          Write-Host 'Default Windows reader after registration'
-          & "$stage\BetterHevc.Check.exe" $inputFile
-          Write-Host 'Default Windows.Media.Playback.MediaPlayer after registration'
-          & "$stage\arm64\CheckDefaultPlayer.exe" $inputFile
-          "Default MediaPlayer after registration, process exit $LASTEXITCODE" >> $env:GITHUB_STEP_SUMMARY
+          .\.github\scripts\Test-HostedCodecService.ps1 -Stage $stage -Phase After
           exit 0
       - name: Exercise installed inbox applications when an interactive desktop is available
         shell: powershell
