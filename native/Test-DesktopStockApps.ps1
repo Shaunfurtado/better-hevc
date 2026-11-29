@@ -6,7 +6,8 @@ param(
     [string]$Ffmpeg = 'ffmpeg.exe',
     [string]$FixtureDirectory,
     [ValidateSet('Main','Main10','444')][string]$Profile = 'Main',
-    [switch]$HostedMediumObserver
+    [switch]$HostedMediumObserver,
+    [string]$WithAppServiceLayout
 )
 $ErrorActionPreference = 'Stop'
 $kit = (Get-Item -LiteralPath $DesktopDirectory).FullName
@@ -18,6 +19,9 @@ $clsid = '{A2FA982A-9062-4165-A820-A9AF823DD572}'
 $registration = "Registry::HKEY_CLASSES_ROOT\CLSID\$clsid"
 $expected = Join-Path $directory 'BetterHevcDesktop.dll'
 $test = @{ RequireNoMicrosoftHevc=$true; Ffmpeg=$Ffmpeg; IsolatedDesktop=$true }
+$serviceInstalled = $false
+$manage = Join-Path $PSScriptRoot '../codec/package/Manage-DevelopmentPackage.ps1'
+if ($WithAppServiceLayout) { $WithAppServiceLayout = (Resolve-Path -LiteralPath $WithAppServiceLayout).Path }
 if ($Helper) { $test.Helper = $Helper }
 if ($FixtureDirectory) { $test.FixtureDirectory = $FixtureDirectory }
 
@@ -27,7 +31,12 @@ function Assert-NoCompetingPackage {
         @(Get-AppxProvisionedPackage -Online | Where-Object DisplayName -like 'Microsoft.HEVCVideoExtension*').Count) {
         throw 'Microsoft HEVC is staged or provisioned. Use a clean test host.'
     }
-    if (@(Get-AppxPackage -Name BetterHEVC.OpenDecoder).Count) { throw 'Use a clean account without the development decoder app service.' }
+    $service = @(Get-AppxPackage -Name BetterHEVC.OpenDecoder)
+    if ($serviceInstalled) {
+        if ($service.Count -ne 1 -or $service[0].InstallLocation -ne $WithAppServiceLayout -or $service[0].Publisher -ne 'CN=Better HEVC Development') {
+            throw 'The expected independent development package identity is unavailable.'
+        }
+    } elseif ($service.Count) { throw 'Use a clean account without the development decoder app service.' }
 }
 function Assert-DesktopAbsent {
     if ((Test-Path -LiteralPath $directory) -or (Test-Path -LiteralPath $registration)) {
@@ -67,12 +76,29 @@ try {
     Invoke-Setup Install
     $binding = (Get-Item -LiteralPath (Join-Path $registration 'InprocServer32')).GetValue('')
     if ($binding -ne $expected) { throw 'The registered COM server is outside the canonical test installation.' }
+    if ($WithAppServiceLayout) {
+        & $manage -Action Install -Layout $WithAppServiceLayout | Out-Host
+        $serviceInstalled = $true
+        Assert-NoCompetingPackage
+        $package = Get-AppxPackage -Name BetterHEVC.OpenDecoder
+        Write-Host "Combined test package $($package.PackageFamilyName), $($package.Architecture), $($package.Status)"
+        $env:BETTER_HEVC_TEST_COMBINED_ACTIVE = $package.PackageFamilyName
+        [void][IO.Directory]::CreateDirectory((Join-Path $env:LOCALAPPDATA ("Packages\"+$package.PackageFamilyName+'\LocalState')))
+        $test.TracePackage = $true
+    }
     Assert-NoCompetingPackage
-    Write-Host 'HEVC with the desktop decoder installed'
+    Write-Host "HEVC with the desktop decoder installed (packaged service also registered=$serviceInstalled)"
     $after = Observe $Profile
 } finally {
-    Invoke-Setup Remove
-    Assert-DesktopAbsent
+    try {
+        Remove-Item Env:\BETTER_HEVC_TEST_COMBINED_ACTIVE -ErrorAction SilentlyContinue
+        [void]$test.Remove('TracePackage')
+        if ($WithAppServiceLayout) { & $manage -Action Remove | Out-Host }
+        $serviceInstalled = $false
+    } finally {
+        Invoke-Setup Remove
+        Assert-DesktopAbsent
+    }
 }
 Assert-NoCompetingPackage
 $removed = $null
@@ -100,8 +126,10 @@ $verdicts = @(foreach ($name in 'Microsoft.Windows.Photos','Microsoft.ZuneMusic'
     [pscustomobject]@{ app=$name; h264Control=[bool]$positive.playback; baselineFileOpened=[bool]$base.matchedWindow
         baselineCodecError=[bool]$base.reportedMissingCodec; baselineOpenError=[bool]$base.reportedOpenError; installedRendered=[bool]$installed.playback
         targetProcessModuleLoaded=[bool]$installed.desktopModule; beforeAfterPlaybackChange=[bool]$effect
-        playbackReversedOnRemoval=[bool]$reversal; targetProcessAttribution=[bool]$module }
+        playbackReversedOnRemoval=[bool]$reversal; targetProcessAttribution=[bool]$module
+        packagePlaybackAttributed=($effect -and $installed.attributedPlayback); packageCorrelatedSessions=$installed.sustainedSessions
+        installedMissingCodec=[bool]$installed.reportedMissingCodec; installedOpenError=[bool]$installed.reportedOpenError }
 })
 $verdicts | ConvertTo-Json -Depth 5 | Out-Host
-if (@($verdicts | Where-Object { !$_.targetProcessAttribution }).Count) { throw 'Stock-app desktop decoder attribution remains incomplete. See the independent app and removal observations above.' }
+if (@($verdicts | Where-Object { !$_.targetProcessAttribution -and !$_.packagePlaybackAttributed }).Count) { throw 'Stock-app decoder attribution remains incomplete. See the independent app and removal observations above.' }
 'PASS clean desktop A/B, both stock apps, moving pixels, target process module and installation removal.'

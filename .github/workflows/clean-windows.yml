@@ -5,7 +5,7 @@ on:
       route:
         description: Codec registration to test
         type: choice
-        options: [both, desktop, service]
+        options: [both, desktop, service, combined]
         default: both
 permissions:
   contents: read
@@ -29,7 +29,7 @@ jobs:
           retention-days: 1
   windows11:
     needs: build
-    if: inputs.route != 'desktop'
+    if: inputs.route == 'both' || inputs.route == 'service'
     runs-on: windows-11-arm
     timeout-minutes: 18
     steps:
@@ -87,5 +87,14 @@ jobs:
           }
       - name: Check Photos and Media Player with the desktop decoder
         shell: powershell
+        env:
+          BETTER_HEVC_TEST_ROUTE: ${{ inputs.route }}
         run: |
-          .\.github\scripts\Test-HostedStockApps.ps1
+          if ($env:BETTER_HEVC_TEST_ROUTE -eq 'combined') {
+            $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
+            New-Item -Force -Path $key | Out-Null
+            New-ItemProperty -Path $key -Name AllowDevelopmentWithoutDevLicense -PropertyType DWord -Value 1 -Force | Out-Null
+            .\.github\scripts\Test-HostedStockApps.ps1 -Combined
+          } else {
+            .\.github\scripts\Test-HostedStockApps.ps1
+          }

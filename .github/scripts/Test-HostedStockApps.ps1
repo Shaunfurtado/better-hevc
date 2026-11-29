@@ -1,15 +1,17 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([string]$Capture)
+param([string]$Capture, [switch]$Combined)
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $work = [IO.Directory]::CreateDirectory((Join-Path $repo 'build/host-stock-output')).FullName
 function Test-StockDesktop {
     $env:BETTER_HEVC_HOSTED_STOCK_APPS = 'disposable'
     $test = Join-Path $repo 'native/Test-DesktopStockApps.ps1'
+    $options = @{}
+    if ($Combined) { $options.WithAppServiceLayout = Join-Path $repo 'build/host-test/arm64/service/layout' }
     $start = Get-Date
     try {
-        & $test -DesktopDirectory (Join-Path $repo 'build/host-test/arm64/desktop') -Helper (Join-Path $repo 'build/host-test/BetterHevc.Check.exe') -FixtureDirectory (Join-Path $repo 'native/tests/fixtures') -HostedMediumObserver
+        & $test -DesktopDirectory (Join-Path $repo 'build/host-test/arm64/desktop') -Helper (Join-Path $repo 'build/host-test/BetterHevc.Check.exe') -FixtureDirectory (Join-Path $repo 'native/tests/fixtures') -HostedMediumObserver @options
     } finally {
         foreach ($channel in 'Microsoft-Windows-AppModel-Runtime/Admin','Microsoft-Windows-TWinUI/Operational','Application') {
             $events = @(Get-WinEvent -FilterHashtable @{LogName=$channel; StartTime=$start} -MaxEvents 300 -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'Microsoft.Windows.Photos|Microsoft.ZuneMusic|Photos.exe|Microsoft.Media.Player' })
@@ -53,6 +55,7 @@ try {
     [IO.File]::WriteAllText($request,'interactive stock-app test')
     $principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Highest
     $arguments = '-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Capture ' + $id
+    if ($Combined) { $arguments += ' -Combined' }
     $action = New-ScheduledTaskAction -Execute (Join-Path $PSHOME 'powershell.exe') -Argument $arguments -WorkingDirectory $repo
     Register-ScheduledTask -TaskName $taskName -Action $action -Principal $principal | Out-Null
     $created = $true
