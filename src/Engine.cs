@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -106,7 +107,7 @@ namespace BetterHevc
             Native.libvlc_video_set_key_input(player, 0);
         }
 
-        public void Play(string path, bool software)
+        public void Play(string path, bool software, long startMs)
         {
             if (media != IntPtr.Zero) { Native.libvlc_media_player_stop(player); Native.libvlc_media_release(media); media = IntPtr.Zero; }
             var name = Native.Utf8(path);
@@ -116,6 +117,8 @@ namespace BetterHevc
             // libvlc_media_player_set_hwnd clears the player's avcodec-hw variable.
             // Apply fixed options to the input so a software retry really uses the CPU.
             Native.libvlc_media_add_option(media, software ? ":avcodec-hw=none" : ":avcodec-hw=any");
+            if (startMs > 0)
+                Native.libvlc_media_add_option(media, ":start-time=" + (startMs / 1000.0).ToString("0.###", CultureInfo.InvariantCulture));
             Native.libvlc_media_player_set_media(player, media);
             if (Native.libvlc_media_player_play(player) != 0) throw new IOException("VLC could not start playback.");
         }

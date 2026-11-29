@@ -29,7 +29,7 @@ namespace BetterHevc
         Engine engine;
         string runtime, dimensions = "";
         int index = -1, displayed, lost, decoded, decodedAudio;
-        bool soft, muted, dragging, full, terminal, installing, resumePaused, resumed, recovery;
+        bool soft, muted, dragging, full, terminal, installing, resumePaused, pauseRequested, recovery;
         bool SoftwareMode { get { return soft || recovery; } }
         long resumeAt, latestTime, latestDuration;
         Rectangle savedBounds;
@@ -193,7 +193,7 @@ namespace BetterHevc
         {
             tick.Stop(); softMenu.Checked = SoftwareMode; terminal = false;
             displayed = lost = decoded = decodedAudio = 0; latestTime = latestDuration = 0; dimensions = "";
-            resumeAt = position; resumePaused = paused; resumed = false; dragging = false;
+            resumeAt = position; resumePaused = paused; pauseRequested = false; dragging = false;
             try
             {
                 if (engine == null)
@@ -204,7 +204,7 @@ namespace BetterHevc
                     if (probe != null) probe.EngineReady = Program.Clock.ElapsedMilliseconds;
                 }
                 welcome.Visible = false; Text = Path.GetFileName(files[index]) + "  ·  " + AppName;
-                sincePlay.Restart(); engine.Play(files[index], SoftwareMode);
+                sincePlay.Restart(); engine.Play(files[index], SoftwareMode, position);
                 if (probe != null) probe.PlayRequest = Program.Clock.ElapsedMilliseconds;
                 tick.Start(); ControlsState();
                 status.Text = "Opening…";
@@ -264,14 +264,19 @@ namespace BetterHevc
             { Fail("no-video-frames","No video frame was reported within 12 seconds."); return; }
             if (probe != null && sincePlay.Elapsed.TotalSeconds > 20) { EndProbe(false,"playback-timeout"); return; }
             if (probe != null && latestTime >= 6000 && displayed > 0) { EndProbe(true,"sample-complete"); return; }
-            if (!resumed && state == PlaybackState.Playing)
+            if (resumePaused)
             {
-                bool seekReady = resumeAt > 0 && engine.Seekable;
-                if (resumeAt <= 0 || seekReady || sincePlay.Elapsed.TotalSeconds >= 4)
+                // libVLC can echo a requested time before displaying the first
+                // picture. Wait for an actual pause before positioning the still.
+                if (!pauseRequested && state == PlaybackState.Playing && displayed > 0)
                 {
-                    if (resumeAt > 0 && seekReady) engine.Seek(resumeAt);
-                    if (resumePaused) engine.Pause(true);
-                    resumed = true;
+                    engine.Pause(true);
+                    pauseRequested = true;
+                }
+                else if (state == PlaybackState.Paused)
+                {
+                    if (resumeAt > 0) engine.Seek(resumeAt);
+                    resumePaused = false;
                 }
             }
             if (probe != null) return;

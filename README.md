@@ -35,19 +35,21 @@ The [playback audit](docs/playback-audit.md) measures the actual application, in
 
 ## Build and test
 
-From PowerShell in this checkout, run:
+Run these commands from PowerShell in this checkout.
 
 ```powershell
 .\build.ps1
 .\dist\BetterHevc.exe
 ```
 
-The build uses the 64-bit .NET Framework compiler supplied with Windows. Build dependencies come from Windows. For playback measurements, open an interactive Windows desktop and run:
+The build uses the 64-bit .NET Framework compiler supplied with Windows. To collect playback measurements, run the following command on an interactive Windows desktop.
 
 ```powershell
 .\tools\Measure-Player.ps1 -MediaPath 'C:\Videos\sample.mov' -Repeats 3 -OutputPath .\audit.json
 ```
 
 For the standalone throughput test you also need Python, FFmpeg, and ffprobe. See the [decode audit](docs/decode-audit.md) for arguments and fixture generation. Engine selection, integrity checks, recovery and upgrades are described in the [runtime notes](docs/runtime.md). The [design research](docs/design-research.md) covers Media Foundation, libVLC, mpv, phone orientation and HDR.
+
+To check the Windows codec used by other applications, developers can build the optional [Media Foundation diagnostic](docs/windows-decoder.md). It requests uncompressed video and maps three real frames from a local HEVC recording. To exercise the player's controls and rendering, run `tests/Gui-Smoke.ps1` with Windows PowerShell on an interactive desktop with FFmpeg on PATH. The smoke test generates its own media.
 
 This repository distributes the player and its MIT-licensed source. The optional upstream runtime comes directly from VideoLAN and retains its own licenses. [Project license](LICENSE) · [VideoLAN legal information](https://www.videolan.org/legal.html)
