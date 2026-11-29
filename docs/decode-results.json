@@ -1,0 +1,514 @@
+{
+  "schema": 1,
+  "ffmpeg": "ffmpeg version N-116344-g5c8523cef1-20240721 Copyright (c) 2000-2024 the FFmpeg developers",
+  "seconds_cap": 15,
+  "measured_rounds": 5,
+  "samples": [
+    {
+      "sample": 1,
+      "stream": {
+        "codec_name": "hevc",
+        "profile": "Main",
+        "codec_tag_string": "hvc1",
+        "width": 1920,
+        "height": 1080,
+        "pix_fmt": "yuvj420p",
+        "color_range": "pc",
+        "color_space": "bt709",
+        "color_transfer": "bt709",
+        "avg_frame_rate": "30/1",
+        "duration": "7.266667",
+        "nb_frames": "218",
+        "side_data_list": [
+          {
+            "rotation": -90
+          }
+        ]
+      },
+      "modes": {
+        "software": {
+          "trials": [
+            {
+              "frames": 218,
+              "media_seconds": 7.26667,
+              "process_wall_s": 1.2083,
+              "ffmpeg_loop_s": 1.099,
+              "process_fps": 180.43,
+              "media_per_wall": 6.014,
+              "cpu_ms_per_frame": 40.784,
+              "ffmpeg_maxrss_mib": 176.11,
+              "seek_process_ms": 410.75
+            },
+            {
+              "frames": 218,
+              "media_seconds": 7.26667,
+              "process_wall_s": 1.1236,
+              "ffmpeg_loop_s": 1.007,
+              "process_fps": 194.01,
+              "media_per_wall": 6.467,
+              "cpu_ms_per_frame": 37.055,
+              "ffmpeg_maxrss_mib": 176.12,
+              "seek_process_ms": 305.45
+            },
+            {
+              "frames": 218,
+              "media_seconds": 7.26667,
+              "process_wall_s": 1.1681,
+              "ffmpeg_loop_s": 1.063,
+              "process_fps": 186.63,
+              "media_per_wall": 6.221,
+              "cpu_ms_per_frame": 42.147,
+              "ffmpeg_maxrss_mib": 176.15,
+              "seek_process_ms": 389.56
+            },
+            {
+              "frames": 218,
+              "media_seconds": 7.26667,
+              "process_wall_s": 1.037,
+              "ffmpeg_loop_s": 0.93,
+              "process_fps": 210.21,
+              "media_per_wall": 7.007,
+              "cpu_ms_per_frame": 36.628,
+              "ffmpeg_maxrss_mib": 176.27,
+              "seek_process_ms": 337.23
+            },
+            {
+              "frames": 218,
+              "media_seconds": 7.26667,
+              "process_wall_s": 1.1162,
+              "ffmpeg_loop_s": 1.019,
+              "process_fps": 195.3,
+              "media_per_wall": 6.51,
+              "cpu_ms_per_frame": 41.642,
+              "ffmpeg_maxrss_mib": 176.18,
+              "seek_process_ms": 460.39
+            }
+          ],
+          "median": {
+            "frames": 218,
+            "media_seconds": 7.2667,
+            "process_wall_s": 1.1236,
+            "ffmpeg_loop_s": 1.019,
+            "process_fps": 194.01,
+            "media_per_wall": 6.467,
+            "cpu_ms_per_frame": 40.784,
+            "ffmpeg_maxrss_mib": 176.15,
+            "seek_process_ms": 389.56
+          }
+        },
+        "d3d11va": {
+          "trials": [
+            {
+              "frames": 218,
+              "media_seconds": 7.26667,
+              "process_wall_s": 0.7633,
+              "ffmpeg_loop_s": 0.266,
+              "process_fps": 285.6,
+              "media_per_wall": 9.52,
+              "cpu_ms_per_frame": 1.073,
+              "ffmpeg_maxrss_mib": 382.65,
+              "seek_process_ms": 576.33
+            },
+            {
+              "frames": 218,
+              "media_seconds": 7.26667,
+              "process_wall_s": 0.6842,
+              "ffmpeg_loop_s": 0.288,
+              "process_fps": 318.6,
+              "media_per_wall": 10.62,
+              "cpu_ms_per_frame": 1.72,
+              "ffmpeg_maxrss_mib": 381.24,
+              "seek_process_ms": 491.4
+            },
+            {
+              "frames": 218,
+              "media_seconds": 7.26667,
+              "process_wall_s": 0.6354,
+              "ffmpeg_loop_s": 0.223,
+              "process_fps": 343.09,
+              "media_per_wall": 11.436,
+              "cpu_ms_per_frame": 0.647,
+              "ffmpeg_maxrss_mib": 381.05,
+              "seek_process_ms": 476.64
+            },
+            {
+              "frames": 218,
+              "media_seconds": 7.26667,
+              "process_wall_s": 0.6632,
+              "ffmpeg_loop_s": 0.231,
+              "process_fps": 328.71,
+              "media_per_wall": 10.957,
+              "cpu_ms_per_frame": 0.5,
+              "ffmpeg_maxrss_mib": 380.37,
+              "seek_process_ms": 479.65
+            },
+            {
+              "frames": 218,
+              "media_seconds": 7.26667,
+              "process_wall_s": 0.8617,
+              "ffmpeg_loop_s": 0.283,
+              "process_fps": 253.0,
+              "media_per_wall": 8.433,
+              "cpu_ms_per_frame": 1.0,
+              "ffmpeg_maxrss_mib": 382.27,
+              "seek_process_ms": 588.35
+            }
+          ],
+          "median": {
+            "frames": 218,
+            "media_seconds": 7.2667,
+            "process_wall_s": 0.6842,
+            "ffmpeg_loop_s": 0.266,
+            "process_fps": 318.6,
+            "media_per_wall": 10.62,
+            "cpu_ms_per_frame": 1.0,
+            "ffmpeg_maxrss_mib": 381.24,
+            "seek_process_ms": 491.4
+          }
+        }
+      },
+      "pixel_comparison": {
+        "seconds_cap": 1,
+        "software_frames": 30,
+        "hardware_frames": 30,
+        "matching_frames": 30,
+        "matched": true
+      }
+    },
+    {
+      "sample": 2,
+      "stream": {
+        "codec_name": "hevc",
+        "profile": "Main",
+        "codec_tag_string": "hvc1",
+        "width": 3840,
+        "height": 2160,
+        "pix_fmt": "yuv420p",
+        "color_range": "tv",
+        "color_space": "bt709",
+        "color_transfer": "bt709",
+        "avg_frame_rate": "114000/3803",
+        "duration": "12.676667",
+        "nb_frames": "380",
+        "side_data_list": [
+          {
+            "rotation": -90
+          }
+        ]
+      },
+      "modes": {
+        "software": {
+          "trials": [
+            {
+              "frames": 380,
+              "media_seconds": 12.67933,
+              "process_wall_s": 5.6731,
+              "ffmpeg_loop_s": 5.558,
+              "process_fps": 66.98,
+              "media_per_wall": 2.235,
+              "cpu_ms_per_frame": 157.65,
+              "ffmpeg_maxrss_mib": 544.29,
+              "seek_process_ms": 848.05
+            },
+            {
+              "frames": 380,
+              "media_seconds": 12.67933,
+              "process_wall_s": 5.7041,
+              "ffmpeg_loop_s": 5.549,
+              "process_fps": 66.62,
+              "media_per_wall": 2.223,
+              "cpu_ms_per_frame": 155.016,
+              "ffmpeg_maxrss_mib": 543.84,
+              "seek_process_ms": 939.82
+            },
+            {
+              "frames": 380,
+              "media_seconds": 12.67933,
+              "process_wall_s": 5.7895,
+              "ffmpeg_loop_s": 5.667,
+              "process_fps": 65.64,
+              "media_per_wall": 2.19,
+              "cpu_ms_per_frame": 156.784,
+              "ffmpeg_maxrss_mib": 543.55,
+              "seek_process_ms": 870.87
+            },
+            {
+              "frames": 380,
+              "media_seconds": 12.67933,
+              "process_wall_s": 6.5688,
+              "ffmpeg_loop_s": 6.394,
+              "process_fps": 57.85,
+              "media_per_wall": 1.93,
+              "cpu_ms_per_frame": 165.503,
+              "ffmpeg_maxrss_mib": 556.27,
+              "seek_process_ms": 1034.57
+            },
+            {
+              "frames": 380,
+              "media_seconds": 12.67933,
+              "process_wall_s": 5.7671,
+              "ffmpeg_loop_s": 5.618,
+              "process_fps": 65.89,
+              "media_per_wall": 2.199,
+              "cpu_ms_per_frame": 161.513,
+              "ffmpeg_maxrss_mib": 544.03,
+              "seek_process_ms": 899.36
+            }
+          ],
+          "median": {
+            "frames": 380,
+            "media_seconds": 12.6793,
+            "process_wall_s": 5.7671,
+            "ffmpeg_loop_s": 5.618,
+            "process_fps": 65.89,
+            "media_per_wall": 2.199,
+            "cpu_ms_per_frame": 157.65,
+            "ffmpeg_maxrss_mib": 544.03,
+            "seek_process_ms": 899.36
+          }
+        },
+        "d3d11va": {
+          "trials": [
+            {
+              "frames": 380,
+              "media_seconds": 12.67933,
+              "process_wall_s": 1.4559,
+              "ffmpeg_loop_s": 0.994,
+              "process_fps": 261.01,
+              "media_per_wall": 8.709,
+              "cpu_ms_per_frame": 3.042,
+              "ffmpeg_maxrss_mib": 1060.55,
+              "seek_process_ms": 577.5
+            },
+            {
+              "frames": 380,
+              "media_seconds": 12.67933,
+              "process_wall_s": 1.8138,
+              "ffmpeg_loop_s": 1.148,
+              "process_fps": 209.5,
+              "media_per_wall": 6.99,
+              "cpu_ms_per_frame": 3.25,
+              "ffmpeg_maxrss_mib": 1060.06,
+              "seek_process_ms": 579.92
+            },
+            {
+              "frames": 380,
+              "media_seconds": 12.67933,
+              "process_wall_s": 1.5396,
+              "ffmpeg_loop_s": 1.017,
+              "process_fps": 246.81,
+              "media_per_wall": 8.235,
+              "cpu_ms_per_frame": 3.126,
+              "ffmpeg_maxrss_mib": 1059.5,
+              "seek_process_ms": 710.26
+            },
+            {
+              "frames": 380,
+              "media_seconds": 12.67933,
+              "process_wall_s": 2.1969,
+              "ffmpeg_loop_s": 1.257,
+              "process_fps": 172.97,
+              "media_per_wall": 5.771,
+              "cpu_ms_per_frame": 3.7,
+              "ffmpeg_maxrss_mib": 1061.14,
+              "seek_process_ms": 1354.63
+            },
+            {
+              "frames": 380,
+              "media_seconds": 12.67933,
+              "process_wall_s": 1.8604,
+              "ffmpeg_loop_s": 1.114,
+              "process_fps": 204.26,
+              "media_per_wall": 6.815,
+              "cpu_ms_per_frame": 3.455,
+              "ffmpeg_maxrss_mib": 1060.14,
+              "seek_process_ms": 825.87
+            }
+          ],
+          "median": {
+            "frames": 380,
+            "media_seconds": 12.6793,
+            "process_wall_s": 1.8138,
+            "ffmpeg_loop_s": 1.114,
+            "process_fps": 209.5,
+            "media_per_wall": 6.99,
+            "cpu_ms_per_frame": 3.25,
+            "ffmpeg_maxrss_mib": 1060.14,
+            "seek_process_ms": 710.26
+          }
+        }
+      },
+      "pixel_comparison": {
+        "seconds_cap": 1,
+        "software_frames": 30,
+        "hardware_frames": 30,
+        "matching_frames": 30,
+        "matched": true
+      }
+    },
+    {
+      "sample": 3,
+      "stream": {
+        "codec_name": "hevc",
+        "profile": "Main 10",
+        "codec_tag_string": "hvc1",
+        "width": 3840,
+        "height": 2160,
+        "pix_fmt": "yuv420p10le",
+        "color_range": "tv",
+        "avg_frame_rate": "60/1",
+        "duration": "8.000000",
+        "nb_frames": "480"
+      },
+      "modes": {
+        "software": {
+          "trials": [
+            {
+              "frames": 480,
+              "media_seconds": 8.0,
+              "process_wall_s": 7.2973,
+              "ffmpeg_loop_s": 7.164,
+              "process_fps": 65.78,
+              "media_per_wall": 1.096,
+              "cpu_ms_per_frame": 153.973,
+              "ffmpeg_maxrss_mib": 746.24,
+              "seek_process_ms": 486.26
+            },
+            {
+              "frames": 480,
+              "media_seconds": 8.0,
+              "process_wall_s": 7.3506,
+              "ffmpeg_loop_s": 7.177,
+              "process_fps": 65.3,
+              "media_per_wall": 1.088,
+              "cpu_ms_per_frame": 141.373,
+              "ffmpeg_maxrss_mib": 746.14,
+              "seek_process_ms": 1038.54
+            },
+            {
+              "frames": 480,
+              "media_seconds": 8.0,
+              "process_wall_s": 7.0065,
+              "ffmpeg_loop_s": 6.895,
+              "process_fps": 68.51,
+              "media_per_wall": 1.142,
+              "cpu_ms_per_frame": 150.456,
+              "ffmpeg_maxrss_mib": 746.35,
+              "seek_process_ms": 462.76
+            },
+            {
+              "frames": 480,
+              "media_seconds": 8.0,
+              "process_wall_s": 7.1417,
+              "ffmpeg_loop_s": 7.028,
+              "process_fps": 67.21,
+              "media_per_wall": 1.12,
+              "cpu_ms_per_frame": 157.975,
+              "ffmpeg_maxrss_mib": 746.34,
+              "seek_process_ms": 536.4
+            },
+            {
+              "frames": 480,
+              "media_seconds": 8.0,
+              "process_wall_s": 6.6392,
+              "ffmpeg_loop_s": 6.522,
+              "process_fps": 72.3,
+              "media_per_wall": 1.205,
+              "cpu_ms_per_frame": 156.217,
+              "ffmpeg_maxrss_mib": 746.15,
+              "seek_process_ms": 431.26
+            }
+          ],
+          "median": {
+            "frames": 480,
+            "media_seconds": 8.0,
+            "process_wall_s": 7.1417,
+            "ffmpeg_loop_s": 7.028,
+            "process_fps": 67.21,
+            "media_per_wall": 1.12,
+            "cpu_ms_per_frame": 153.973,
+            "ffmpeg_maxrss_mib": 746.24,
+            "seek_process_ms": 486.26
+          }
+        },
+        "d3d11va": {
+          "trials": [
+            {
+              "frames": 480,
+              "media_seconds": 8.0,
+              "process_wall_s": 2.5047,
+              "ffmpeg_loop_s": 1.512,
+              "process_fps": 191.64,
+              "media_per_wall": 3.194,
+              "cpu_ms_per_frame": 3.354,
+              "ffmpeg_maxrss_mib": 1430.32,
+              "seek_process_ms": 606.5
+            },
+            {
+              "frames": 480,
+              "media_seconds": 8.0,
+              "process_wall_s": 2.3918,
+              "ffmpeg_loop_s": 1.484,
+              "process_fps": 200.69,
+              "media_per_wall": 3.345,
+              "cpu_ms_per_frame": 3.319,
+              "ffmpeg_maxrss_mib": 1430.11,
+              "seek_process_ms": 606.71
+            },
+            {
+              "frames": 480,
+              "media_seconds": 8.0,
+              "process_wall_s": 1.8138,
+              "ffmpeg_loop_s": 1.27,
+              "process_fps": 264.64,
+              "media_per_wall": 4.411,
+              "cpu_ms_per_frame": 2.831,
+              "ffmpeg_maxrss_mib": 1430.17,
+              "seek_process_ms": 609.38
+            },
+            {
+              "frames": 480,
+              "media_seconds": 8.0,
+              "process_wall_s": 1.8904,
+              "ffmpeg_loop_s": 1.343,
+              "process_fps": 253.91,
+              "media_per_wall": 4.232,
+              "cpu_ms_per_frame": 3.094,
+              "ffmpeg_maxrss_mib": 1428.74,
+              "seek_process_ms": 632.58
+            },
+            {
+              "frames": 480,
+              "media_seconds": 8.0,
+              "process_wall_s": 1.842,
+              "ffmpeg_loop_s": 1.274,
+              "process_fps": 260.58,
+              "media_per_wall": 4.343,
+              "cpu_ms_per_frame": 2.898,
+              "ffmpeg_maxrss_mib": 1429.5,
+              "seek_process_ms": 639.19
+            }
+          ],
+          "median": {
+            "frames": 480,
+            "media_seconds": 8.0,
+            "process_wall_s": 1.8904,
+            "ffmpeg_loop_s": 1.343,
+            "process_fps": 253.91,
+            "media_per_wall": 4.232,
+            "cpu_ms_per_frame": 3.094,
+            "ffmpeg_maxrss_mib": 1430.11,
+            "seek_process_ms": 609.38
+          }
+        }
+      },
+      "pixel_comparison": {
+        "seconds_cap": 1,
+        "software_frames": 60,
+        "hardware_frames": 60,
+        "matching_frames": 60,
+        "matched": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+/dist/
+/build/
+/artifacts/
+/runtime/
+/docs/system-audit.md
+*.user
+*.mp4
+*.mov
+*.mkv
+*.hevc
+*.h265
+*.zip
+*.exe
+*.dll

@@ -1,0 +1,15 @@
+name: Windows build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build x64 player
+        shell: powershell
+        run: .\build.ps1
+      - name: Check diagnostic exit codes and file handling
+        shell: powershell
+        run: .\tests\Probe-Contract.ps1
