@@ -10,13 +10,27 @@ public static class FixtureBars
     [DllImport("user32")] static extern int ReleaseDC(IntPtr window, IntPtr dc);
     [DllImport("user32")] static extern IntPtr WindowFromPoint(Point point);
     [DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
-    [DllImport("gdi32")] static extern uint GetPixel(IntPtr dc, int x, int y);
+    [DllImport("gdi32")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
+    [DllImport("gdi32")] static extern bool DeleteDC(IntPtr dc);
+    [DllImport("gdi32")] static extern IntPtr SelectObject(IntPtr dc, IntPtr bitmap);
+    [DllImport("gdi32")] static extern bool DeleteObject(IntPtr obj);
+    [DllImport("gdi32")] static extern IntPtr CreateDIBSection(IntPtr dc, ref BitmapInfo info, int usage, out IntPtr pixels, IntPtr section, int offset);
+    [DllImport("gdi32")] static extern bool BitBlt(IntPtr to, int x, int y, int w, int h, IntPtr from, int sx, int sy, uint op);
+    [DllImport("gdi32")] static extern bool GdiFlush();
+    [StructLayout(LayoutKind.Sequential)]
+    struct BitmapInfo
+    {
+        public int Size, Width, Height;
+        public short Planes, Bits;
+        public int Compression, Bytes, XResolution, YResolution, Colors, Important;
+        public int Entry;
+    }
     [DllImport("user32")] public static extern bool SetForegroundWindow(IntPtr window);
     [DllImport("user32")] public static extern bool SetProcessDPIAware();
 
     static int Color(uint color)
     {
-        int r = (int)(color & 255), g = (int)((color >> 8) & 255), b = (int)((color >> 16) & 255);
+        int b = (int)(color & 255), g = (int)((color >> 8) & 255), r = (int)((color >> 16) & 255);
         if (r > 155 && g < 75 && b > 155) return 1; // magenta
         if (r < 75 && g < 75 && b > 155) return 2; // blue
         if (r > 155 && g > 155 && b < 85) return 3; // yellow
@@ -29,18 +43,29 @@ public static class FixtureBars
     {
         var dc = GetDC(IntPtr.Zero);
         if (dc == IntPtr.Zero) return 0;
+        var memory = CreateCompatibleDC(dc);
+        int pixelsWide = Math.Max(1, (int)Math.Ceiling(width));
+        var info = new BitmapInfo { Size = 40, Width = pixelsWide, Height = -1, Bits = 32, Planes = 1 };
+        IntPtr pixels;
+        var row = CreateDIBSection(dc, ref info, 0, out pixels, IntPtr.Zero, 0);
+        var original = memory == IntPtr.Zero || row == IntPtr.Zero ? IntPtr.Zero : SelectObject(memory, row);
         try
         {
+            if (original == IntPtr.Zero || pixels == IntPtr.Zero) return 0;
             foreach (int yPercent in new[] {45, 55, 35, 65})
             {
+                int y = (int)(top + height * yPercent / 100);
+                if (!BitBlt(memory, 0, 0, pixelsWide, 1, dc, (int)left, y, 0x00CC0020)) continue;
+                GdiFlush();
                 int previous = 0, run = 0, direction = 0, matched = 0;
                 for (int xPercent = 2; xPercent < 99; ++xPercent)
                 {
-                    var p = new Point { X = (int)(left + width * xPercent / 100), Y = (int)(top + height * yPercent / 100) };
+                    int x = Math.Min(pixelsWide - 1, (int)(width * xPercent / 100));
+                    var p = new Point { X = (int)left + x, Y = y };
                     uint owner;
                     GetWindowThreadProcessId(WindowFromPoint(p), out owner);
                     if (owner != app && owner != host) { matched = direction = previous = run = 0; continue; }
-                    int color = Color(GetPixel(dc, p.X, p.Y));
+                    int color = Color(unchecked((uint)Marshal.ReadInt32(pixels, 4 * x)));
                     run = color == previous ? run + 1 : 1;
                     previous = color;
                     if (run != 3 || color == 0) continue;
@@ -51,6 +76,12 @@ public static class FixtureBars
             }
             return 0;
         }
-        finally { ReleaseDC(IntPtr.Zero, dc); }
+        finally
+        {
+            if (original != IntPtr.Zero) SelectObject(memory, original);
+            if (row != IntPtr.Zero) DeleteObject(row);
+            if (memory != IntPtr.Zero) DeleteDC(memory);
+            ReleaseDC(IntPtr.Zero, dc);
+        }
     }
 }

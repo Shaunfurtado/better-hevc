@@ -1,0 +1,26 @@
+Better HEVC app-service developer build for x64 Windows 11
+
+This package lets a Windows media client explicitly select the Better HEVC software HEVC decoder. The regular Windows support kit contains the Explorer tools and an optional desktop decoder installer.
+
+Use the app-service development build on an x64 Windows test account with Developer Mode already enabled. Extract the entire ZIP to a folder you can keep. In 64-bit Windows PowerShell, from that folder, run
+
+  .\Manage-DevelopmentPackage.ps1 -Action Install
+
+To verify the installed app-service transform, substitute a local HEVC file. These tests print counts and hashes of decoded frames. Use --p010 for native 10-bit output.
+
+  .\CheckServiceFrames.exe "D:\Videos\clip.mov"
+  .\CheckServiceFrames.exe "D:\Videos\10-bit-clip.mov" --p010
+
+To test Windows.Media.Playback.MediaPlayer's own decoder choice, use a short moving clip. This test checks for multiple distinct pictures and an advancing playback clock.
+
+  .\CheckDefaultPlayer.exe "D:\Videos\clip.mov"
+
+Ownership, status and removal
+
+  .\Manage-DevelopmentPackage.ps1 -Action Status
+  .\Manage-DevelopmentPackage.ps1 -Action Remove
+
+Keep the layout in place until you have removed its registration. The helper operates on the current test account and preserves existing installations it did not create. This preview is unsigned. Windows and application signing policies apply.
+
+Source and verification details
+https://github.com/Shaunfurtado/better-hevc/tree/v0.2.0/codec/package

@@ -41,7 +41,14 @@ function Invoke-Setup([string]$action) {
 function Observe([string]$format) {
     # ObserveOnly retains negative baseline results. Each invocation generates new
     # filenames, verifies the named app window and closes its own test session.
-    ((& $harness @test -Profile $format -ObserveOnly) | Out-String) | ConvertFrom-Json
+    try {
+        $report = ((& $harness @test -Profile $format -ObserveOnly) | Out-String) | ConvertFrom-Json
+    } catch {
+        Write-Host $_.ScriptStackTrace
+        throw
+    }
+    $report | ConvertTo-Json -Depth 7 | Out-Host
+    return $report
 }
 Assert-NoCompetingPackage
 Assert-DesktopAbsent

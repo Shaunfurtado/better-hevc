@@ -4,9 +4,11 @@
 #include <mfreadwrite.h>
 #include <mferror.h>
 #include <bcrypt.h>
+#include <psapi.h>
 #include <wrl.h>
 #include "HevcTransform.h"
 #include <array>
+#include <chrono>
 #include <cstdio>
 using Microsoft::WRL::ComPtr;
 
@@ -25,7 +27,36 @@ struct Run {
     LONGLONG lastPts = LLONG_MIN;
     UINT32 codedWidth = 0, codedHeight = 0;
     UINT32 visibleWidth = 0, visibleHeight = 0;
-    bool visibleOnly = false, wideSamples = false;
+    bool visibleOnly = false, wideSamples = false, timing = false;
+    using Clock = std::chrono::steady_clock;
+    Clock::time_point start, firstFrame;
+    ULONGLONG cpuStart = 0;
+
+    static ULONGLONG cpuTicks() {
+        FILETIME created{}, exited{}, kernel{}, user{};
+        if (!GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user))
+            throw HRESULT_FROM_WIN32(GetLastError());
+        auto ticks = [](FILETIME value) {
+            return (static_cast<ULONGLONG>(value.dwHighDateTime) << 32) | value.dwLowDateTime;
+        };
+        return ticks(kernel) + ticks(user);
+    }
+
+    void reportTiming() const {
+        const auto end = Clock::now();
+        const auto ms = [](Clock::duration d) { return std::chrono::duration<double, std::milli>(d).count(); };
+        const double total = ms(end - start);
+        PROCESS_MEMORY_COUNTERS memory{};
+        memory.cb = sizeof(memory);
+        if (!GetProcessMemoryInfo(GetCurrentProcess(), &memory, sizeof(memory)))
+            throw HRESULT_FROM_WIN32(GetLastError());
+        std::printf("{\"frames\":%u,\"format\":\"%s\",\"codedWidth\":%u,\"codedHeight\":%u,"
+                    "\"visibleWidth\":%u,\"visibleHeight\":%u,\"firstFrameMs\":%.3f,\"totalMs\":%.3f,"
+                    "\"fps\":%.3f,\"clientCpuMs\":%.3f,\"peakClientWorkingSetBytes\":%llu}\n",
+                    frames, wideSamples ? "P010" : "NV12", codedWidth, codedHeight, visibleWidth, visibleHeight,
+                    ms(firstFrame - start), total, 1000.0 * frames / total, (cpuTicks() - cpuStart) / 10000.0,
+                    static_cast<unsigned long long>(memory.PeakWorkingSetSize));
+    }
     void setGeometry(IMFMediaType *type) {
         check(MFGetAttributeSize(type, MF_MT_FRAME_SIZE, &codedWidth, &codedHeight));
         visibleWidth = codedWidth;
@@ -86,11 +117,24 @@ struct Run {
             check(hr);
             ComPtr<IMFSample> sample;
             sample.Attach(out.pSample);
+            if (!sample)
+                throw MF_E_INVALID_STREAM_DATA;
             LONGLONG pts;
             check(sample->GetSampleTime(&pts));
             if (pts < lastPts)
                 throw MF_E_INVALID_TIMESTAMP;
             lastPts = pts;
+            if (timing) {
+                DWORD bytes = 0;
+                check(sample->GetTotalLength(&bytes));
+                const UINT64 required = UINT64(codedWidth) * codedHeight * (wideSamples ? 2 : 1) * 3 / 2;
+                if (bytes != required)
+                    throw MF_E_INVALID_STREAM_DATA;
+                if (!frames)
+                    firstFrame = Clock::now();
+                ++frames;
+                continue;
+            }
             ComPtr<IMFMediaBuffer> buf;
             check(sample->ConvertToContiguousBuffer(&buf));
             BYTE *bytes = nullptr;
@@ -104,8 +148,13 @@ struct Run {
     }
     void file(const wchar_t *path, bool wide) {
         wideSamples = wide;
-        check(BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0));
-        check(BCryptCreateHash(alg, &hash, nullptr, 0, nullptr, 0, 0));
+        if (timing) {
+            cpuStart = cpuTicks();
+            start = Clock::now();
+        } else {
+            check(BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0));
+            check(BCryptCreateHash(alg, &hash, nullptr, 0, nullptr, 0, 0));
+        }
         ComPtr<IMFAttributes> attr;
         check(MFCreateAttributes(&attr, 1));
         check(attr->SetUINT32(MF_READWRITE_DISABLE_CONVERTERS, TRUE));
@@ -151,6 +200,10 @@ struct Run {
         pull();
         if (!frames)
             throw MF_E_INVALID_STREAM_DATA;
+        if (timing) {
+            reportTiming();
+            return;
+        }
         std::array<BYTE, 32> digest{};
         check(BCryptFinishHash(hash, digest.data(), DWORD(digest.size()), 0));
         UINT32 width = 0, height = 0;
@@ -165,12 +218,14 @@ struct Run {
     }
 };
 int wmain(int argc, wchar_t **argv) {
-    if (argc < 2 || argc > 4)
+    if (argc < 2 || argc > 5)
         return 2;
-    bool wide = false, visible = false;
+    bool wide = false, visible = false, timing = false;
     for (int i = 2; i < argc; ++i) {
         if (!wcscmp(argv[i], L"--p010"))
             wide = true;
+        else if (!wcscmp(argv[i], L"--timing"))
+            timing = true;
         else if (!wcscmp(argv[i], L"--visible"))
             visible = true;
         else
@@ -184,6 +239,7 @@ int wmain(int argc, wchar_t **argv) {
         try {
             Run test;
             test.visibleOnly = visible;
+            test.timing = timing;
             test.file(argv[1], wide);
             code = 0;
         } catch (HRESULT hr) {

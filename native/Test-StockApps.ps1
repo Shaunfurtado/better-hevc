@@ -48,23 +48,80 @@ function Find-Named($element, $property, $value) {
     $element.FindFirst($scope::Descendants, $match)
 }
 
+function Get-LiveProcess([int]$processId) {
+    if ($processId -le 0) { return }
+    Get-Process -Id $processId -ErrorAction SilentlyContinue
+}
+
+function In-Package($process, $package) {
+    $process -and $process.Path -and $process.Path.StartsWith(($package.InstallLocation + '\'), [StringComparison]::OrdinalIgnoreCase)
+}
+
 function Get-TargetWindow($package, [string]$name) {
     $stem = [IO.Path]::GetFileNameWithoutExtension($name)
     foreach ($window in $root.FindAll($scope::Children, $all)) {
-        $process = Get-Process -Id $window.Current.ProcessId -ErrorAction SilentlyContinue
-        if (!$process -or $process.ProcessName -notin 'Photos','ApplicationFrameHost','Microsoft.Media.Player') { continue }
+        $process = Get-LiveProcess $window.Current.ProcessId
+        if (!$process -or ($process.ProcessName -ne 'ApplicationFrameHost' -and !(In-Package $process $package))) { continue }
         $target = Find-Named $window ([Windows.Automation.AutomationElement]::NameProperty) $name
         if (!$target) { $target = Find-Named $window ([Windows.Automation.AutomationElement]::NameProperty) $stem }
         if (!$target) { continue }
-        $app = Get-Process -Id $target.Current.ProcessId -ErrorAction SilentlyContinue
-        if ($app -and $app.Path -and $app.Path.StartsWith(($package.InstallLocation + '\'), [StringComparison]::OrdinalIgnoreCase)) {
+        $app = Get-LiveProcess $target.Current.ProcessId
+        if (In-Package $app $package) {
             return @{ Window = $window; AppId = $app.Id }
         }
     }
 }
 
+function Get-AppControls($package) {
+    $ids = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($w in $root.FindAll($scope::Children,$all)) {
+        $process = Get-LiveProcess $w.Current.ProcessId
+        if (!$process -or ($process.ProcessName -ne 'ApplicationFrameHost' -and !(In-Package $process $package))) { continue }
+        $packageProcesses = @{}
+        foreach ($control in $w.FindAll($scope::Descendants,$all)) {
+            $processId = [int]$control.Current.ProcessId
+            if ($processId -lt 1) { continue }
+            if (!$packageProcesses.ContainsKey($processId)) { $packageProcesses[$processId] = In-Package (Get-LiveProcess $processId) $package }
+            if (!$packageProcesses[$processId]) { continue }
+            # Fixed accessibility IDs only, never document titles, account or screen contents.
+            $id = $control.Current.AutomationId
+            if ($id -match '^[a-zA-Z][a-zA-Z.]{1,64}$' -and $ids.Count -lt 50) { [void]$ids.Add($id) }
+        }
+    }
+    @($ids | Sort-Object)
+}
+
 function Get-TraceLines {
     if ($tracePath -and (Test-Path -LiteralPath $tracePath)) { Get-Content -LiteralPath $tracePath }
+}
+
+function Wait-WinRtResult($operation, $type) {
+    $asTask = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+        $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation' + [char]96 + '1'
+    } | Select-Object -First 1
+    $task = $asTask.MakeGenericMethod($type).Invoke($null,@($operation))
+    if ($task.Wait(2500)) { $task.Result }
+}
+function Close-TestMediaSession($package, [string]$name, $priorHandles) {
+    # Player can hide the filename in its playback UI. Its media controls still
+    # identify the exact document before closing a newly opened app window.
+    $windows = @($root.FindAll($scope::Children,$all) | Where-Object {
+        $_.Current.Name -eq 'Media Player' -and $_.Current.NativeWindowHandle -notin $priorHandles -and
+        (Get-LiveProcess $_.Current.ProcessId).ProcessName -in 'ApplicationFrameHost','Microsoft.Media.Player'
+    })
+    if ($windows.Count -ne 1) { return }
+    try {
+        Add-Type -AssemblyName System.Runtime.WindowsRuntime
+        $managerType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager,Windows.Media.Control,ContentType=WindowsRuntime]
+        $mediaType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties,Windows.Media.Control,ContentType=WindowsRuntime]
+        $manager = Wait-WinRtResult ($managerType::RequestAsync()) $managerType
+        $sessions = @($manager.GetSessions() | Where-Object { $_.SourceAppUserModelId -like ($package.PackageFamilyName + '!*') })
+        if ($sessions.Count -ne 1) { return }
+        $media = Wait-WinRtResult ($sessions[0].TryGetMediaPropertiesAsync()) $mediaType
+        if ($media.Title -in $name,[IO.Path]::GetFileNameWithoutExtension($name)) {
+            $windows[0].GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close()
+        }
+    } catch { Write-Verbose 'The media session could not be identified for closing.' }
 }
 
 function Test-Host($package, [string]$flag, [string]$path) {
@@ -79,6 +136,7 @@ function Test-Host($package, [string]$flag, [string]$path) {
     $desktopModule = $false
     $microsoftModule = $false
     $namedWindow = $false
+    $missingControls = @()
     $minimum = 0
     $maximum = 0
     try {
@@ -99,7 +157,7 @@ function Test-Host($package, [string]$flag, [string]$path) {
                     # Read this app process only. A shared frame host or thumbnail process
                     # may load an independent transform for unrelated work.
                     try {
-                        $modules = (Get-Process -Id $target.AppId -ErrorAction Stop).Modules
+                        $modules = (Get-LiveProcess $target.AppId).Modules
                         if ($modules -and $modules.Count -gt 0) {
                             $moduleListRead = $true
                             foreach ($module in $modules) {
@@ -135,11 +193,15 @@ function Test-Host($package, [string]$flag, [string]$path) {
             }
         }
     } finally {
+        if ($activated -and (!$namedWindow -or $patterns.Count -ne 2)) {
+            try { $missingControls = @(Get-AppControls $package) } catch [Windows.Automation.ElementNotAvailableException] { }
+        }
         $owned = Get-TargetWindow $package $name
         if ($owned -and $owned.Window.Current.NativeWindowHandle -notin $priorHandles) {
             try { $owned.Window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close() }
             catch [Windows.Automation.ElementNotAvailableException] { }
         }
+        if ($package.Name -eq 'Microsoft.ZuneMusic' -and $namedWindow) { Close-TestMediaSession $package $name $priorHandles }
     }
     $newLines = @(Get-TraceLines | Select-Object -Skip $lineStart)
     $sessions = @{}
@@ -156,8 +218,9 @@ function Test-Host($package, [string]$flag, [string]$path) {
         $_.LastCount - $_.FirstCount -ge 23 -and $_.LastPts -gt $_.FirstPts
     })
     [pscustomobject]@{
-        app=$package.Name; version=[string]$package.Version; activated=$activated; matchedWindow=$namedWindow
+        app=$package.Name; version=[string]$package.Version; activated=$activated; activationHresult=$launch.hresult; matchedWindow=$namedWindow
         timelineRangePercent=[Math]::Round(($maximum - $minimum), 1); renderedPatterns=$patterns.Count
+        observedControlsOnFailure=$missingControls
         playback=($activated -and $maximum - $minimum -gt 10 -and $patterns.Count -eq 2)
         moduleListRead=$moduleListRead; desktopModule=$desktopModule; microsoftModule=$microsoftModule
         newTraceLines=$newLines.Count; decoderSessions=@($sessions.Values)
@@ -169,7 +232,7 @@ function Test-Host($package, [string]$flag, [string]$path) {
 # A clean test desktop prevents reusing a real playback session.
 $busyWindows = @(Get-Process Photos,Microsoft.Media.Player -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)
 $mediaFrame = @($root.FindAll($scope::Children,$all) | Where-Object {
-    $_.Current.Name -eq 'Media Player' -and (Get-Process -Id $_.Current.ProcessId -ErrorAction SilentlyContinue).ProcessName -eq 'ApplicationFrameHost'
+    $_.Current.Name -eq 'Media Player' -and (Get-LiveProcess $_.Current.ProcessId).ProcessName -eq 'ApplicationFrameHost'
 })
 if ($busyWindows.Count -or $mediaFrame.Count) { throw 'Close the open Photos and Media Player windows before this desktop test.' }
 $tracePath = $null; $marker = $null; $createdMarker = $false

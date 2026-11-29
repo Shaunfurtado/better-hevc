@@ -1,5 +1,12 @@
 name: Clean Windows media host
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      route:
+        description: Codec registration to test
+        type: choice
+        options: [both, desktop, service]
+        default: both
 permissions:
   contents: read
 jobs:
@@ -22,6 +29,7 @@ jobs:
           retention-days: 1
   windows11:
     needs: build
+    if: inputs.route != 'desktop'
     runs-on: windows-11-arm
     timeout-minutes: 18
     steps:
@@ -70,6 +78,7 @@ jobs:
         run: .\codec\package\Manage-DevelopmentPackage.ps1 -Action Remove
   desktop:
     needs: build
+    if: inputs.route != 'service'
     runs-on: windows-11-arm
     timeout-minutes: 18
     steps:
