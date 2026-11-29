@@ -1,6 +1,21 @@
 # Playback in a Windows window
 
-The app renders through a libVLC 3.0.24 player bound to a native window. Each timed process opened a local file, requested playback with audio muted, and sampled the same renderer and decoder used by the interactive player. See the [machine and media details](decode-audit.md) and the [matched comparison with VLC Desktop](player-comparison.md).
+The app renders through a libVLC 3.0.24 player bound to a native window. Each timed process opened a local file, set its in-engine audio gain to zero, and sampled the same renderer and decoder used by the interactive player. The release executable measured here has SHA-256 `5269f7dedd7d27419f493b319e9e4927e1f78da1162053e45c9d0827efbdadd4`. See the [machine and media details](decode-audit.md) and the [matched comparison with VLC Desktop](player-comparison.md).
+
+## Playback results
+
+All 18 processes reached the six-second sample point with a positive displayed-picture count. The software control on the 4K60 clip had substantial frame loss. A successful process exit by itself is a poor measure of smooth playback.
+
+| Input | Decode preference | First picture, ms [min–max] | Process CPU, s | Peak working set, MiB | Displayed counter | Lost counter [min–max] |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1080p30 iPhone | Automatic | 1,309 [1,256–1,330] | 1.39 | 181 | 183 | 0 [0–0] |
+| 1080p30 iPhone | Software | 2,462 [2,130–2,802] | 6.81 | 285 | 179 | 0 [0–0] |
+| 4K30 iPhone | Automatic | 1,395 [1,387–1,496] | 1.56 | 405 | 184 | 2 [0–3] |
+| 4K30 iPhone | Software | 2,521 [2,440–2,521] | 22.28 | 820 | 186 | 4 [4–5] |
+| 4K60 Main 10 | Automatic | 1,434 [1,383–1,887] | 2.05 | 374 | 371 | 6 [1–6] |
+| 4K60 Main 10 | Software | 2,869 [2,369–3,264] | 57.00 | 1,424 | 228 | 104 [78–110] |
+
+Values are medians of three launches per row. The 4K60 pattern exceeded this CPU's ability to sustain smooth software presentation in the application. Its standalone software throughput benchmark ran slightly faster than real time. The additional work and timing deadlines in the player matter for this clip. [Individual trials and timing ranges](playback-results.json)
 
 ## Reading the measurements
 
@@ -25,6 +40,12 @@ The app renders through a libVLC 3.0.24 player bound to a native window. Each ti
 | 4K30 iPhone | 350 ms | 1,513 ms | 2,453 ms | 4–6 |
 
 The shorter buffer improved median first-picture observation on both inputs. It also increased median CPU consumption on both, and every short-buffer 4K run reported lost pictures. The release retains VLC’s default cache. The three-run samples and overlapping ranges do not establish the best buffer for other PCs.
+
+## Format and control checks
+
+The exact release executable also played a generated 4K60 Main 10 elementary stream (`.h265`) and an MKV remux through EOF using `--private-engine`. Both used the prepared runtime beside the executable. The MKV supplied decoded audio, a 2,105 ms duration and a first-picture observation at 1,241 ms. The bare video stream reported its first picture at 1,391 ms with no audio or indexed duration. The player disables timeline seeking when the engine cannot seek.
+
+The interactive regression test uses synthetic pictures. The stored image is landscape with asymmetric colored halves and a −90° display matrix. It verifies top and bottom colors in the presented portrait image and checks two color transitions after entering fullscreen. Separate smoke checks cover missing and damaged files and replay of a 0.75-second HEVC video. [Interactive regression script](../tests/Gui-Smoke.ps1)
 
 ## Reproduce
 

@@ -1,0 +1,1006 @@
+{
+  "schemaVersion": 1,
+  "startedUtc": "2026-11-29T16:34:16.5762715Z",
+  "repeatsPerMode": 3,
+  "timeoutSeconds": 35,
+  "summary": [
+    {
+      "media": "clip-01",
+      "mode": "auto",
+      "trials": 3,
+      "passed": 3,
+      "metrics": {
+        "elapsedMs": {
+          "min": 7002.0,
+          "median": 7060.0,
+          "max": 7077.0
+        },
+        "firstFrameMs": {
+          "min": 1256.0,
+          "median": 1309.0,
+          "max": 1330.0
+        },
+        "decoded": {
+          "min": 411.0,
+          "median": 411.0,
+          "max": 411.0
+        },
+        "displayed": {
+          "min": 182.0,
+          "median": 183.0,
+          "max": 183.0
+        },
+        "lost": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 0.0
+        },
+        "mediaTimeMs": {
+          "min": 6150.0,
+          "median": 6150.0,
+          "max": 6151.0
+        },
+        "durationMs": {
+          "min": 7267.0,
+          "median": 7267.0,
+          "max": 7267.0
+        },
+        "peakWorkingSetBytes": {
+          "min": 186474496.0,
+          "median": 189497344.0,
+          "max": 192724992.0
+        },
+        "cpuMs": {
+          "min": 1234.0,
+          "median": 1390.0,
+          "max": 1453.0
+        },
+        "formReadyMs": {
+          "min": 127.0,
+          "median": 131.0,
+          "max": 139.0
+        },
+        "discoveryReadyMs": {
+          "min": 135.0,
+          "median": 139.0,
+          "max": 147.0
+        },
+        "libraryReadyMs": {
+          "min": 157.0,
+          "median": 160.0,
+          "max": 172.0
+        },
+        "engineReadyMs": {
+          "min": 239.0,
+          "median": 240.0,
+          "max": 248.0
+        },
+        "playRequestedMs": {
+          "min": 244.0,
+          "median": 245.0,
+          "max": 252.0
+        },
+        "decodedAudio": {
+          "min": 658.0,
+          "median": 658.0,
+          "max": 658.0
+        },
+        "hostWallMs": {
+          "min": 8015.0,
+          "median": 8084.0,
+          "max": 8086.0
+        }
+      }
+    },
+    {
+      "media": "clip-01",
+      "mode": "software",
+      "trials": 3,
+      "passed": 3,
+      "metrics": {
+        "elapsedMs": {
+          "min": 7891.0,
+          "median": 8157.0,
+          "max": 8510.0
+        },
+        "firstFrameMs": {
+          "min": 2130.0,
+          "median": 2462.0,
+          "max": 2802.0
+        },
+        "decoded": {
+          "min": 437.0,
+          "median": 437.0,
+          "max": 437.0
+        },
+        "displayed": {
+          "min": 179.0,
+          "median": 179.0,
+          "max": 179.0
+        },
+        "lost": {
+          "min": 0.0,
+          "median": 0.0,
+          "max": 0.0
+        },
+        "mediaTimeMs": {
+          "min": 6150.0,
+          "median": 6151.0,
+          "max": 6151.0
+        },
+        "durationMs": {
+          "min": 7267.0,
+          "median": 7267.0,
+          "max": 7267.0
+        },
+        "peakWorkingSetBytes": {
+          "min": 298909696.0,
+          "median": 298930176.0,
+          "max": 299933696.0
+        },
+        "cpuMs": {
+          "min": 5703.0,
+          "median": 6812.0,
+          "max": 9140.0
+        },
+        "formReadyMs": {
+          "min": 121.0,
+          "median": 132.0,
+          "max": 147.0
+        },
+        "discoveryReadyMs": {
+          "min": 128.0,
+          "median": 141.0,
+          "max": 155.0
+        },
+        "libraryReadyMs": {
+          "min": 154.0,
+          "median": 168.0,
+          "max": 178.0
+        },
+        "engineReadyMs": {
+          "min": 231.0,
+          "median": 254.0,
+          "max": 257.0
+        },
+        "playRequestedMs": {
+          "min": 236.0,
+          "median": 258.0,
+          "max": 263.0
+        },
+        "decodedAudio": {
+          "min": 658.0,
+          "median": 658.0,
+          "max": 658.0
+        },
+        "hostWallMs": {
+          "min": 8868.0,
+          "median": 9205.0,
+          "max": 9539.0
+        }
+      }
+    },
+    {
+      "media": "clip-02",
+      "mode": "auto",
+      "trials": 3,
+      "passed": 3,
+      "metrics": {
+        "elapsedMs": {
+          "min": 7127.0,
+          "median": 7275.0,
+          "max": 7369.0
+        },
+        "firstFrameMs": {
+          "min": 1387.0,
+          "median": 1395.0,
+          "max": 1496.0
+        },
+        "decoded": {
+          "min": 411.0,
+          "median": 411.0,
+          "max": 425.0
+        },
+        "displayed": {
+          "min": 180.0,
+          "median": 184.0,
+          "max": 188.0
+        },
+        "lost": {
+          "min": 0.0,
+          "median": 2.0,
+          "max": 3.0
+        },
+        "mediaTimeMs": {
+          "min": 6153.0,
+          "median": 6159.0,
+          "max": 6402.0
+        },
+        "durationMs": {
+          "min": 12677.0,
+          "median": 12677.0,
+          "max": 12677.0
+        },
+        "peakWorkingSetBytes": {
+          "min": 412712960.0,
+          "median": 424964096.0,
+          "max": 463142912.0
+        },
+        "cpuMs": {
+          "min": 1453.0,
+          "median": 1562.0,
+          "max": 1593.0
+        },
+        "formReadyMs": {
+          "min": 137.0,
+          "median": 139.0,
+          "max": 175.0
+        },
+        "discoveryReadyMs": {
+          "min": 144.0,
+          "median": 147.0,
+          "max": 182.0
+        },
+        "libraryReadyMs": {
+          "min": 167.0,
+          "median": 173.0,
+          "max": 226.0
+        },
+        "engineReadyMs": {
+          "min": 247.0,
+          "median": 252.0,
+          "max": 302.0
+        },
+        "playRequestedMs": {
+          "min": 253.0,
+          "median": 257.0,
+          "max": 307.0
+        },
+        "decodedAudio": {
+          "min": 689.0,
+          "median": 695.0,
+          "max": 711.0
+        },
+        "hostWallMs": {
+          "min": 7420.0,
+          "median": 7636.0,
+          "max": 7801.0
+        }
+      }
+    },
+    {
+      "media": "clip-02",
+      "mode": "software",
+      "trials": 3,
+      "passed": 3,
+      "metrics": {
+        "elapsedMs": {
+          "min": 8301.0,
+          "median": 8425.0,
+          "max": 8532.0
+        },
+        "firstFrameMs": {
+          "min": 2440.0,
+          "median": 2521.0,
+          "max": 2521.0
+        },
+        "decoded": {
+          "min": 437.0,
+          "median": 449.0,
+          "max": 455.0
+        },
+        "displayed": {
+          "min": 180.0,
+          "median": 186.0,
+          "max": 187.0
+        },
+        "lost": {
+          "min": 4.0,
+          "median": 4.0,
+          "max": 5.0
+        },
+        "mediaTimeMs": {
+          "min": 6154.0,
+          "median": 6403.0,
+          "max": 6404.0
+        },
+        "durationMs": {
+          "min": 12677.0,
+          "median": 12677.0,
+          "max": 12677.0
+        },
+        "peakWorkingSetBytes": {
+          "min": 858910720.0,
+          "median": 860012544.0,
+          "max": 863031296.0
+        },
+        "cpuMs": {
+          "min": 20359.0,
+          "median": 22281.0,
+          "max": 26468.0
+        },
+        "formReadyMs": {
+          "min": 132.0,
+          "median": 134.0,
+          "max": 158.0
+        },
+        "discoveryReadyMs": {
+          "min": 141.0,
+          "median": 142.0,
+          "max": 166.0
+        },
+        "libraryReadyMs": {
+          "min": 165.0,
+          "median": 168.0,
+          "max": 188.0
+        },
+        "engineReadyMs": {
+          "min": 245.0,
+          "median": 249.0,
+          "max": 265.0
+        },
+        "playRequestedMs": {
+          "min": 249.0,
+          "median": 253.0,
+          "max": 270.0
+        },
+        "decodedAudio": {
+          "min": 691.0,
+          "median": 711.0,
+          "max": 713.0
+        },
+        "hostWallMs": {
+          "min": 8693.0,
+          "median": 8745.0,
+          "max": 8856.0
+        }
+      }
+    },
+    {
+      "media": "clip-03",
+      "mode": "auto",
+      "trials": 3,
+      "passed": 3,
+      "metrics": {
+        "elapsedMs": {
+          "min": 7378.0,
+          "median": 7408.0,
+          "max": 7892.0
+        },
+        "firstFrameMs": {
+          "min": 1383.0,
+          "median": 1434.0,
+          "max": 1887.0
+        },
+        "decoded": {
+          "min": 804.0,
+          "median": 808.0,
+          "max": 815.0
+        },
+        "displayed": {
+          "min": 367.0,
+          "median": 371.0,
+          "max": 386.0
+        },
+        "lost": {
+          "min": 1.0,
+          "median": 6.0,
+          "max": 6.0
+        },
+        "mediaTimeMs": {
+          "min": 6403.0,
+          "median": 6403.0,
+          "max": 6404.0
+        },
+        "durationMs": {
+          "min": 8000.0,
+          "median": 8000.0,
+          "max": 8000.0
+        },
+        "peakWorkingSetBytes": {
+          "min": 340168704.0,
+          "median": 392425472.0,
+          "max": 481431552.0
+        },
+        "cpuMs": {
+          "min": 2031.0,
+          "median": 2046.0,
+          "max": 2562.0
+        },
+        "formReadyMs": {
+          "min": 138.0,
+          "median": 155.0,
+          "max": 192.0
+        },
+        "discoveryReadyMs": {
+          "min": 146.0,
+          "median": 164.0,
+          "max": 201.0
+        },
+        "libraryReadyMs": {
+          "min": 169.0,
+          "median": 187.0,
+          "max": 227.0
+        },
+        "engineReadyMs": {
+          "min": 245.0,
+          "median": 289.0,
+          "max": 322.0
+        },
+        "playRequestedMs": {
+          "min": 250.0,
+          "median": 296.0,
+          "max": 328.0
+        },
+        "decodedAudio": {
+          "min": 727.0,
+          "median": 727.0,
+          "max": 727.0
+        },
+        "hostWallMs": {
+          "min": 7615.0,
+          "median": 7712.0,
+          "max": 8177.0
+        }
+      }
+    },
+    {
+      "media": "clip-03",
+      "mode": "software",
+      "trials": 3,
+      "passed": 3,
+      "metrics": {
+        "elapsedMs": {
+          "min": 8158.0,
+          "median": 8639.0,
+          "max": 9054.0
+        },
+        "firstFrameMs": {
+          "min": 2369.0,
+          "median": 2869.0,
+          "max": 3264.0
+        },
+        "decoded": {
+          "min": 756.0,
+          "median": 764.0,
+          "max": 788.0
+        },
+        "displayed": {
+          "min": 214.0,
+          "median": 228.0,
+          "max": 265.0
+        },
+        "lost": {
+          "min": 78.0,
+          "median": 104.0,
+          "max": 110.0
+        },
+        "mediaTimeMs": {
+          "min": 6159.0,
+          "median": 6166.0,
+          "max": 6415.0
+        },
+        "durationMs": {
+          "min": 8000.0,
+          "median": 8000.0,
+          "max": 8000.0
+        },
+        "peakWorkingSetBytes": {
+          "min": 1447952384.0,
+          "median": 1493078016.0,
+          "max": 1493803008.0
+        },
+        "cpuMs": {
+          "min": 51531.0,
+          "median": 57000.0,
+          "max": 60671.0
+        },
+        "formReadyMs": {
+          "min": 130.0,
+          "median": 131.0,
+          "max": 182.0
+        },
+        "discoveryReadyMs": {
+          "min": 137.0,
+          "median": 139.0,
+          "max": 191.0
+        },
+        "libraryReadyMs": {
+          "min": 159.0,
+          "median": 162.0,
+          "max": 220.0
+        },
+        "engineReadyMs": {
+          "min": 231.0,
+          "median": 238.0,
+          "max": 318.0
+        },
+        "playRequestedMs": {
+          "min": 235.0,
+          "median": 243.0,
+          "max": 324.0
+        },
+        "decodedAudio": {
+          "min": 703.0,
+          "median": 703.0,
+          "max": 727.0
+        },
+        "hostWallMs": {
+          "min": 8799.0,
+          "median": 9336.0,
+          "max": 9704.0
+        }
+      }
+    }
+  ],
+  "trials": [
+    {
+      "media": "clip-01",
+      "repeat": 1,
+      "mode": "auto",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 8084,
+      "elapsedMs": 7060,
+      "firstFrameMs": 1309,
+      "decoded": 411,
+      "displayed": 183,
+      "lost": 0,
+      "mediaTimeMs": 6151,
+      "durationMs": 7267,
+      "peakWorkingSetBytes": 186474496,
+      "cpuMs": 1453,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 131,
+      "discoveryReadyMs": 139,
+      "libraryReadyMs": 160,
+      "engineReadyMs": 240,
+      "playRequestedMs": 245,
+      "decodedAudio": 658
+    },
+    {
+      "media": "clip-01",
+      "repeat": 1,
+      "mode": "software",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 9539,
+      "elapsedMs": 8510,
+      "firstFrameMs": 2802,
+      "decoded": 437,
+      "displayed": 179,
+      "lost": 0,
+      "mediaTimeMs": 6151,
+      "durationMs": 7267,
+      "peakWorkingSetBytes": 298909696,
+      "cpuMs": 9140,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 121,
+      "discoveryReadyMs": 128,
+      "libraryReadyMs": 154,
+      "engineReadyMs": 231,
+      "playRequestedMs": 236,
+      "decodedAudio": 658
+    },
+    {
+      "media": "clip-01",
+      "repeat": 2,
+      "mode": "software",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 9205,
+      "elapsedMs": 8157,
+      "firstFrameMs": 2462,
+      "decoded": 437,
+      "displayed": 179,
+      "lost": 0,
+      "mediaTimeMs": 6151,
+      "durationMs": 7267,
+      "peakWorkingSetBytes": 299933696,
+      "cpuMs": 6812,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 132,
+      "discoveryReadyMs": 141,
+      "libraryReadyMs": 168,
+      "engineReadyMs": 257,
+      "playRequestedMs": 263,
+      "decodedAudio": 658
+    },
+    {
+      "media": "clip-01",
+      "repeat": 2,
+      "mode": "auto",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 8086,
+      "elapsedMs": 7077,
+      "firstFrameMs": 1330,
+      "decoded": 411,
+      "displayed": 183,
+      "lost": 0,
+      "mediaTimeMs": 6150,
+      "durationMs": 7267,
+      "peakWorkingSetBytes": 192724992,
+      "cpuMs": 1390,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 139,
+      "discoveryReadyMs": 147,
+      "libraryReadyMs": 172,
+      "engineReadyMs": 248,
+      "playRequestedMs": 252,
+      "decodedAudio": 658
+    },
+    {
+      "media": "clip-01",
+      "repeat": 3,
+      "mode": "auto",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 8015,
+      "elapsedMs": 7002,
+      "firstFrameMs": 1256,
+      "decoded": 411,
+      "displayed": 182,
+      "lost": 0,
+      "mediaTimeMs": 6150,
+      "durationMs": 7267,
+      "peakWorkingSetBytes": 189497344,
+      "cpuMs": 1234,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 127,
+      "discoveryReadyMs": 135,
+      "libraryReadyMs": 157,
+      "engineReadyMs": 239,
+      "playRequestedMs": 244,
+      "decodedAudio": 658
+    },
+    {
+      "media": "clip-01",
+      "repeat": 3,
+      "mode": "software",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 8868,
+      "elapsedMs": 7891,
+      "firstFrameMs": 2130,
+      "decoded": 437,
+      "displayed": 179,
+      "lost": 0,
+      "mediaTimeMs": 6150,
+      "durationMs": 7267,
+      "peakWorkingSetBytes": 298930176,
+      "cpuMs": 5703,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 147,
+      "discoveryReadyMs": 155,
+      "libraryReadyMs": 178,
+      "engineReadyMs": 254,
+      "playRequestedMs": 258,
+      "decodedAudio": 658
+    },
+    {
+      "media": "clip-02",
+      "repeat": 1,
+      "mode": "software",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 8745,
+      "elapsedMs": 8425,
+      "firstFrameMs": 2440,
+      "decoded": 455,
+      "displayed": 186,
+      "lost": 5,
+      "mediaTimeMs": 6404,
+      "durationMs": 12677,
+      "peakWorkingSetBytes": 858910720,
+      "cpuMs": 26468,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 134,
+      "discoveryReadyMs": 142,
+      "libraryReadyMs": 168,
+      "engineReadyMs": 249,
+      "playRequestedMs": 253,
+      "decodedAudio": 713
+    },
+    {
+      "media": "clip-02",
+      "repeat": 1,
+      "mode": "auto",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 7420,
+      "elapsedMs": 7127,
+      "firstFrameMs": 1387,
+      "decoded": 411,
+      "displayed": 180,
+      "lost": 3,
+      "mediaTimeMs": 6153,
+      "durationMs": 12677,
+      "peakWorkingSetBytes": 424964096,
+      "cpuMs": 1593,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 137,
+      "discoveryReadyMs": 144,
+      "libraryReadyMs": 167,
+      "engineReadyMs": 247,
+      "playRequestedMs": 253,
+      "decodedAudio": 689
+    },
+    {
+      "media": "clip-02",
+      "repeat": 2,
+      "mode": "auto",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 7636,
+      "elapsedMs": 7369,
+      "firstFrameMs": 1395,
+      "decoded": 425,
+      "displayed": 188,
+      "lost": 2,
+      "mediaTimeMs": 6402,
+      "durationMs": 12677,
+      "peakWorkingSetBytes": 412712960,
+      "cpuMs": 1453,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 139,
+      "discoveryReadyMs": 147,
+      "libraryReadyMs": 173,
+      "engineReadyMs": 252,
+      "playRequestedMs": 257,
+      "decodedAudio": 711
+    },
+    {
+      "media": "clip-02",
+      "repeat": 2,
+      "mode": "software",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 8856,
+      "elapsedMs": 8532,
+      "firstFrameMs": 2521,
+      "decoded": 449,
+      "displayed": 187,
+      "lost": 4,
+      "mediaTimeMs": 6403,
+      "durationMs": 12677,
+      "peakWorkingSetBytes": 860012544,
+      "cpuMs": 20359,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 132,
+      "discoveryReadyMs": 141,
+      "libraryReadyMs": 165,
+      "engineReadyMs": 245,
+      "playRequestedMs": 249,
+      "decodedAudio": 711
+    },
+    {
+      "media": "clip-02",
+      "repeat": 3,
+      "mode": "software",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 8693,
+      "elapsedMs": 8301,
+      "firstFrameMs": 2521,
+      "decoded": 437,
+      "displayed": 180,
+      "lost": 4,
+      "mediaTimeMs": 6154,
+      "durationMs": 12677,
+      "peakWorkingSetBytes": 863031296,
+      "cpuMs": 22281,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 158,
+      "discoveryReadyMs": 166,
+      "libraryReadyMs": 188,
+      "engineReadyMs": 265,
+      "playRequestedMs": 270,
+      "decodedAudio": 691
+    },
+    {
+      "media": "clip-02",
+      "repeat": 3,
+      "mode": "auto",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 7801,
+      "elapsedMs": 7275,
+      "firstFrameMs": 1496,
+      "decoded": 411,
+      "displayed": 184,
+      "lost": 0,
+      "mediaTimeMs": 6159,
+      "durationMs": 12677,
+      "peakWorkingSetBytes": 463142912,
+      "cpuMs": 1562,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 175,
+      "discoveryReadyMs": 182,
+      "libraryReadyMs": 226,
+      "engineReadyMs": 302,
+      "playRequestedMs": 307,
+      "decodedAudio": 695
+    },
+    {
+      "media": "clip-03",
+      "repeat": 1,
+      "mode": "auto",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 8177,
+      "elapsedMs": 7892,
+      "firstFrameMs": 1887,
+      "decoded": 815,
+      "displayed": 386,
+      "lost": 1,
+      "mediaTimeMs": 6404,
+      "durationMs": 8000,
+      "peakWorkingSetBytes": 340168704,
+      "cpuMs": 2031,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 192,
+      "discoveryReadyMs": 201,
+      "libraryReadyMs": 227,
+      "engineReadyMs": 322,
+      "playRequestedMs": 328,
+      "decodedAudio": 727
+    },
+    {
+      "media": "clip-03",
+      "repeat": 1,
+      "mode": "software",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 9336,
+      "elapsedMs": 8639,
+      "firstFrameMs": 2869,
+      "decoded": 788,
+      "displayed": 265,
+      "lost": 78,
+      "mediaTimeMs": 6159,
+      "durationMs": 8000,
+      "peakWorkingSetBytes": 1493078016,
+      "cpuMs": 51531,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 131,
+      "discoveryReadyMs": 139,
+      "libraryReadyMs": 162,
+      "engineReadyMs": 238,
+      "playRequestedMs": 243,
+      "decodedAudio": 703
+    },
+    {
+      "media": "clip-03",
+      "repeat": 2,
+      "mode": "software",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 9704,
+      "elapsedMs": 9054,
+      "firstFrameMs": 3264,
+      "decoded": 756,
+      "displayed": 214,
+      "lost": 104,
+      "mediaTimeMs": 6415,
+      "durationMs": 8000,
+      "peakWorkingSetBytes": 1447952384,
+      "cpuMs": 60671,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 182,
+      "discoveryReadyMs": 191,
+      "libraryReadyMs": 220,
+      "engineReadyMs": 318,
+      "playRequestedMs": 324,
+      "decodedAudio": 727
+    },
+    {
+      "media": "clip-03",
+      "repeat": 2,
+      "mode": "auto",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 7712,
+      "elapsedMs": 7408,
+      "firstFrameMs": 1434,
+      "decoded": 804,
+      "displayed": 367,
+      "lost": 6,
+      "mediaTimeMs": 6403,
+      "durationMs": 8000,
+      "peakWorkingSetBytes": 481431552,
+      "cpuMs": 2562,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 155,
+      "discoveryReadyMs": 164,
+      "libraryReadyMs": 187,
+      "engineReadyMs": 289,
+      "playRequestedMs": 296,
+      "decodedAudio": 727
+    },
+    {
+      "media": "clip-03",
+      "repeat": 3,
+      "mode": "auto",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 7615,
+      "elapsedMs": 7378,
+      "firstFrameMs": 1383,
+      "decoded": 808,
+      "displayed": 371,
+      "lost": 6,
+      "mediaTimeMs": 6403,
+      "durationMs": 8000,
+      "peakWorkingSetBytes": 392425472,
+      "cpuMs": 2046,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 138,
+      "discoveryReadyMs": 146,
+      "libraryReadyMs": 169,
+      "engineReadyMs": 245,
+      "playRequestedMs": 250,
+      "decodedAudio": 727
+    },
+    {
+      "media": "clip-03",
+      "repeat": 3,
+      "mode": "software",
+      "success": true,
+      "outcome": "played",
+      "exitCode": 0,
+      "hostWallMs": 8799,
+      "elapsedMs": 8158,
+      "firstFrameMs": 2369,
+      "decoded": 764,
+      "displayed": 228,
+      "lost": 110,
+      "mediaTimeMs": 6166,
+      "durationMs": 8000,
+      "peakWorkingSetBytes": 1493803008,
+      "cpuMs": 57000,
+      "engineVersion": "3.0.24",
+      "exitReason": "sample-complete",
+      "formReadyMs": 130,
+      "discoveryReadyMs": 137,
+      "libraryReadyMs": 159,
+      "engineReadyMs": 231,
+      "playRequestedMs": 235,
+      "decodedAudio": 703
+    }
+  ]
+}
