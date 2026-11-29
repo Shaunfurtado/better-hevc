@@ -2,6 +2,8 @@
 
 On Windows 11 x64, open **BetterHevcThumbnails.exe** and choose **Enable thumbnails**. Open a video folder in Explorer and select Large icons. The first enable downloads the publisher's 11.6 MB Icaros 3.3.6 archive. Setup verifies its SHA-256 before extracting. A verified local copy supports later offline activation. [Icaros release and license](https://github.com/Xanashi/Icaros/releases/tag/v3.3.6)
 
+Some Windows versions include an archive extractor that cannot read the LZMA-compressed entries in the publisher's ZIP. On these systems setup downloads 2.4 MB of portable tools from the official 7-Zip 26.06 release, verifies both downloads and the extracted executable using pinned SHA-256 digests, unpacks the Icaros archive, and removes the temporary tools. [7-Zip release](https://github.com/ip7z/7zip/releases/tag/26.06)
+
 The change applies to the signed-in user's thumbnail handler for MOV, MP4, M4V, HEVC and H265. Icaros decodes frames for videos with those extensions, including H.264 clips. Windows controls its own thumbnail cache. Cached images can persist after changing providers. Opening this tool does not select a default player or install a Media Foundation codec for Photos.
 
 Choose **Restore previous handlers** to remove the registration. Setup restores the previous per-user values and preserves a different handler selected afterwards. The private copy of Icaros is retained for reuse. After restoring and closing applications using the provider, you can remove the `%LOCALAPPDATA%\BetterHEVC\ExplorerThumbnails` folder.

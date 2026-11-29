@@ -26,7 +26,7 @@ namespace BetterHevc.Shell
             var text = new Label { Left = 18, Top = 16, Width = 444, Height = 52,
                 Text = "Use Icaros to show video frames for MOV, MP4, M4V, HEVC and H265 files in File Explorer. This changes thumbnail handling for these file types in your account." };
             var source = new LinkLabel { Left = 18, Top = 74, Width = 444, Height = 25,
-                Text = "Icaros 3.3.6 from Xanashi · 11.6 MB download · publisher and license" };
+                Text = "Icaros 3.3.6 · 11.6 MB (+2.4 MB when needed) · publisher and license" };
             source.LinkClicked += delegate { Process.Start(new ProcessStartInfo(ThumbnailEngine.HomePage) { UseShellExecute = true }); };
             enable.Text = "Enable thumbnails";
             enable.SetBounds(18, 110, 145, 34);

@@ -14,6 +14,7 @@ namespace BetterHevc.Shell
         const string ArchiveUrl = "https://github.com/Xanashi/Icaros/releases/download/v3.3.6/Icaros_v3.3.6.zip";
         const string ArchiveHash = "18854b445420e7167b5f54696009c9ffbc0e7917da9d9a686eac71ea3c81d47a";
         const long ArchiveLength = 11554104;
+        const string ExtractorRelease = "https://github.com/ip7z/7zip/releases/download/26.06/";
         internal const string Bridge = "BetterHevcThumbnail.dll";
         static readonly string[,] EngineFiles = {
             {"avcodec-ics-62.dll", "4948B0BB55CA6A0F8A587AD901D99A565B7EF79C2140A6160BD792A0E8DECA33"},
@@ -52,9 +53,11 @@ namespace BetterHevc.Shell
         }
         static void RunTool(string executable, string arguments, int timeoutSeconds, string error, CancellationToken cancel)
         {
-            var info = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, executable), arguments);
+            var path = Path.IsPathRooted(executable) ? executable : Path.Combine(Environment.SystemDirectory,executable);
+            var info = new ProcessStartInfo(path, arguments);
             info.UseShellExecute = false;
             info.CreateNoWindow = true;
+            info.WorkingDirectory = Environment.SystemDirectory;
             using (var child = Process.Start(info))
             {
                 var clock = Stopwatch.StartNew();
@@ -68,6 +71,40 @@ namespace BetterHevc.Shell
                 }
                 if (child.ExitCode != 0) throw new IOException(error + " (exit " + child.ExitCode + ")");
             }
+        }
+        static void Download(string url, string file, long length, string hash, CancellationToken cancel)
+        {
+            RunTool("curl.exe","-q --fail --silent --show-error --location --proto =https --proto-redir =https " +
+                "--connect-timeout 15 --max-time 90 --retry 1 --max-filesize " + length.ToString(System.Globalization.CultureInfo.InvariantCulture) +
+                " --output \"" + file + "\" " + url,200,"Could not download " + Path.GetFileName(file) + " from its publisher",cancel);
+            if (new FileInfo(file).Length != length || !Matches(file,hash))
+                throw new InvalidDataException("The publisher download failed verification: " + Path.GetFileName(file));
+        }
+        static void Extract(string zip, string dest, Action<string> report, CancellationToken cancel)
+        {
+            if (File.Exists(Path.Combine(Environment.SystemDirectory,"tar.exe"))) {
+                try {
+                    RunTool("tar.exe","-xf \"" + zip + "\" -C \"" + dest + "\"",75,"Windows could not extract the verified archive",cancel);
+                    return;
+                } catch (IOException) { cancel.ThrowIfCancellationRequested(); }
+            }
+            // Some inbox tar versions cannot unpack ZIP method 14 (LZMA). Get the
+            // two official portable pieces only when needed; never search PATH.
+            report("Downloading the verified 7-Zip extractor for this Windows version (2.4 MB)…");
+            string temporary = Path.Combine(Path.GetDirectoryName(zip),"extract");
+            Directory.CreateDirectory(temporary);
+            string bootstrap = Path.Combine(temporary,"7zr.exe"), archive = Path.Combine(temporary,"7z2606-extra.7z");
+            string exe = Path.Combine(temporary,"7za.exe");
+            Download(ExtractorRelease+"7zr.exe",bootstrap,600064,"e80db2dad715a6c5adabe292d31ed54e11f4e9b99ca349827b50573b175891bc",cancel);
+            Download(ExtractorRelease+"7z2606-extra.7z",archive,1758340,"396c180f12d2247c24b0b1fcd482c6fc2a2700f61211ffede1061dd971f5e104",cancel);
+            RunTool(bootstrap,"e -y -bd -o\"" + temporary + "\" \"" + archive + "\" x64/7za.exe",60,"Could not extract the portable 7-Zip tool",cancel);
+            if (!Matches(exe,"dd3757f31c97e33776f2590317d4fb12f2da075db3dbb1e3f94d0f2a01d84ffa"))
+                throw new InvalidDataException("The portable extractor failed verification.");
+            RunTool(exe,"x -y -bd -o\"" + dest + "\" \"" + zip + "\"",75,"Could not extract the verified Icaros archive",cancel);
+            File.Delete(exe);
+            File.Delete(archive);
+            File.Delete(bootstrap);
+            Directory.Delete(temporary,false);
         }
 
         internal static string Prepare(Action<string> report, CancellationToken cancel)
@@ -87,18 +124,12 @@ namespace BetterHevc.Shell
             {
                 var zip = Path.Combine(stage, "upstream.zip");
                 report("Downloading Icaros from its publisher…");
-                RunTool("curl.exe", "-q --fail --silent --show-error --location --proto =https --proto-redir =https " +
-                    "--connect-timeout 15 --max-time 90 --retry 1 --max-filesize 11554104 --output \"" + zip + "\" " + ArchiveUrl,
-                    200, "Could not download the official Icaros ZIP. Check the connection and retry.", cancel);
-                if (new FileInfo(zip).Length != ArchiveLength) throw new InvalidDataException("The download was incomplete.");
+                Download(ArchiveUrl,zip,ArchiveLength,ArchiveHash,cancel);
                 report("Checking and preparing the thumbnail engine…");
-                if (!Matches(zip, ArchiveHash)) throw new InvalidDataException("The archive failed its SHA-256 check.");
                 cancel.ThrowIfCancellationRequested();
                 var upstream = Path.Combine(stage, "Icaros");
                 Directory.CreateDirectory(upstream);
-                // Icaros uses LZMA ZIP entries; the Windows 11 inbox tar supports them.
-                RunTool("tar.exe", "-xf \"" + zip + "\" -C \"" + upstream + "\"", 75,
-                    "Windows could not extract the verified archive.", cancel);
+                Extract(zip,upstream,report,cancel);
                 File.Delete(zip);
                 using (var source = OpenBridge())
                 using (var dest = File.Create(Path.Combine(stage, Bridge))) source.CopyTo(dest);

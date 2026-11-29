@@ -91,6 +91,7 @@ namespace BetterHevc.Shell
                         Require(settings[ext] == State(ext),"Initial association snapshot differs after removal for " + ext);
                     Require(!ThumbnailState.HasRegistration() && Key(Registry.ClassesRoot,@"CLSID\"+ThumbnailState.ClassId) == "(absent)",
                         "Registration or journal still present after removal.");
+                    Console.WriteLine("Per-user and merged thumbnail bindings, class ownership and open-with settings match the baseline.");
                 }
                 Console.WriteLine("After removal, fresh fixture copies:");
                 for (int i=0;i<baseline.Length;++i)
