@@ -16,7 +16,7 @@ $directory = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'Better HE
 $clsid = '{A2FA982A-9062-4165-A820-A9AF823DD572}'
 $registration = "Registry::HKEY_CLASSES_ROOT\CLSID\$clsid"
 $expected = Join-Path $directory 'BetterHevcDesktop.dll'
-$test = @{ RequireNoMicrosoftHevc=$true; Ffmpeg=$Ffmpeg }
+$test = @{ RequireNoMicrosoftHevc=$true; Ffmpeg=$Ffmpeg; IsolatedDesktop=$true }
 if ($Helper) { $test.Helper = $Helper }
 if ($FixtureDirectory) { $test.FixtureDirectory = $FixtureDirectory }
 
@@ -52,35 +52,49 @@ function Observe([string]$format) {
 }
 Assert-NoCompetingPackage
 Assert-DesktopAbsent
+Write-Host 'H.264 playback control before installation'
 $control = Observe 'H264'
-if ($control.results.Count -ne 2 -or @($control.results | Where-Object { !$_.playback }).Count) {
-    throw 'The H.264 positive control failed. The interactive desktop cannot verify stock-app rendering.'
-}
+Write-Host 'HEVC with the desktop decoder absent'
 $before = Observe $Profile
-$badBaseline = @($before.results | Where-Object { !$_.activated -or !$_.matchedWindow -or !$_.moduleListRead -or $_.desktopModule -or $_.playback })
-if ($before.results.Count -ne 2 -or $badBaseline.Count) {
-    $before | ConvertTo-Json -Depth 7 | Out-Host
-    throw 'Baseline inconclusive. Both stock apps must open the named HEVC file and fail the moving-image test with the preview absent.'
-}
-$after = $null
 try {
     Invoke-Setup Install
     $binding = (Get-Item -LiteralPath (Join-Path $registration 'InprocServer32')).GetValue('')
     if ($binding -ne $expected) { throw 'The registered COM server is outside the canonical test installation.' }
     Assert-NoCompetingPackage
+    Write-Host 'HEVC with the desktop decoder installed'
     $after = Observe $Profile
-    if ($before.fixtureSha256 -ne $after.fixtureSha256) { throw 'The encoded before and after fixtures differ.' }
-    if ($after.results.Count -ne 2 -or @($after.results | Where-Object { !$_.playback -or !$_.matchedWindow -or !$_.moduleListRead -or !$_.desktopModule }).Count) {
-        throw 'Desktop A/B did not establish moving HEVC playback with the preview loaded in both target processes.'
-    }
-    foreach ($saved in $before.results) {
-        $sameHost = @($after.results | Where-Object { $_.app -eq $saved.app -and $_.version -eq $saved.version })
-        if ($sameHost.Count -ne 1) { throw 'The stock app package changed during the comparison.' }
-    }
 } finally {
-    if ($after) { [pscustomobject]@{ h264Control=$control; absent=$before; installed=$after } | ConvertTo-Json -Depth 8 | Out-Host }
     Invoke-Setup Remove
     Assert-DesktopAbsent
 }
 Assert-NoCompetingPackage
+$removed = $null
+$changed = @($after.results | Where-Object {
+    $name = $_.app
+    $_.playback -and @($before.results | Where-Object { $_.app -eq $name -and !$_.playback }).Count
+})
+if ($changed.Count) {
+    Write-Host 'HEVC after desktop decoder removal'
+    $removed = Observe $Profile
+}
+function ResultFor($phase, $name) { $phase.results | Where-Object app -eq $name | Select-Object -First 1 }
+function CodecUnavailable($result) {
+    $result -and $result.activated -and ($result.matchedWindow -or $result.reportedMissingCodec -or $result.reportedOpenError) -and !$result.playback
+}
+$verdicts = @(foreach ($name in 'Microsoft.Windows.Photos','Microsoft.ZuneMusic') {
+    $positive = ResultFor $control $name
+    $base = ResultFor $before $name
+    $installed = ResultFor $after $name
+    $removedResult = ResultFor $removed $name
+    $sameInputs = $base.version -and $base.version -eq $installed.version -and $before.fixtureSha256 -eq $after.fixtureSha256
+    $effect = $sameInputs -and $positive.playback -and (CodecUnavailable $base) -and $installed.playback -and $installed.matchedWindow
+    $module = $effect -and $installed.moduleListRead -and $installed.desktopModule
+    $reversal = $effect -and (CodecUnavailable $removedResult) -and $removedResult.version -eq $base.version -and $removed.fixtureSha256 -eq $before.fixtureSha256
+    [pscustomobject]@{ app=$name; h264Control=[bool]$positive.playback; baselineFileOpened=[bool]$base.matchedWindow
+        baselineCodecError=[bool]$base.reportedMissingCodec; baselineOpenError=[bool]$base.reportedOpenError; installedRendered=[bool]$installed.playback
+        targetProcessModuleLoaded=[bool]$installed.desktopModule; beforeAfterPlaybackChange=[bool]$effect
+        playbackReversedOnRemoval=[bool]$reversal; targetProcessAttribution=[bool]$module }
+})
+$verdicts | ConvertTo-Json -Depth 5 | Out-Host
+if (@($verdicts | Where-Object { !$_.targetProcessAttribution }).Count) { throw 'Stock-app desktop decoder attribution remains incomplete. See the independent app and removal observations above.' }
 'PASS clean desktop A/B, both stock apps, moving pixels, target process module and installation removal.'

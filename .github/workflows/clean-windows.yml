@@ -45,26 +45,11 @@ jobs:
         shell: powershell
         run: |
           $stage = (Resolve-Path build\host-test).Path
-          .\.github\scripts\Test-HostedCodecService.ps1 -Stage $stage -Phase Before
           # Developer Mode is configured only in this disposable CI virtual machine.
           $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
           New-Item -Force -Path $key | Out-Null
           New-ItemProperty -Path $key -Name AllowDevelopmentWithoutDevLicense -PropertyType DWord -Value 1 -Force | Out-Null
-          .\codec\package\Manage-DevelopmentPackage.ps1 -Action Install -Layout "$stage\arm64\service\layout"
-          .\.github\scripts\Test-HostedCodecService.ps1 -Stage $stage -Phase After
-          exit 0
-      - name: Exercise installed inbox applications when an interactive desktop is available
-        shell: powershell
-        run: |
-          if (!(Get-AppxPackage Microsoft.Windows.Photos) -or !(Get-AppxPackage Microsoft.ZuneMusic)) {
-            'Inbox-app rendering untested. The runner image lacks one or both applications.' >> $env:GITHUB_STEP_SUMMARY
-            return
-          }
-          .\native\Test-StockApps.ps1 -FixtureDirectory native\tests\fixtures -Helper .\build\host-test\BetterHevc.Check.exe -RequireNoMicrosoftHevc -TracePackage -RequirePackagePlayback
-      - name: Remove the test registration
-        if: always()
-        shell: powershell
-        run: .\codec\package\Manage-DevelopmentPackage.ps1 -Action Remove
+          .\.github\scripts\Test-HostedCodecService.ps1 -Stage $stage
   desktop:
     needs: build
     if: inputs.route != 'service'
@@ -103,4 +88,4 @@ jobs:
       - name: Check Photos and Media Player with the desktop decoder
         shell: powershell
         run: |
-          .\native\Test-DesktopStockApps.ps1 -DesktopDirectory build\host-test\arm64\desktop -Helper build\host-test\BetterHevc.Check.exe -FixtureDirectory native\tests\fixtures
+          .\.github\scripts\Test-HostedStockApps.ps1

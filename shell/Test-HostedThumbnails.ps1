@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param()
 $ErrorActionPreference = 'Stop'
-if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or
+if ($env:GITHUB_ACTIONS -ne 'true' -or $env:BETTER_HEVC_RUNNER_ENVIRONMENT -ne 'github-hosted' -or
     $env:BETTER_HEVC_HOSTED_THUMBNAILS -ne 'disposable' -or $env:RUNNER_ARCH -ne 'X64') {
     throw 'This test changes real thumbnail registrations. Use the opted-in GitHub-hosted x64 CI job.'
 }

@@ -58,7 +58,7 @@ namespace BetterHevc.Shell
             try {
                 Require(Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true" &&
                         Environment.GetEnvironmentVariable("BETTER_HEVC_HOSTED_THUMBNAILS") == "disposable" &&
-                        Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") == "github-hosted" &&
+                        Environment.GetEnvironmentVariable("BETTER_HEVC_RUNNER_ENVIRONMENT") == "github-hosted" &&
                         Environment.Is64BitProcess, "Requires an explicitly opted-in disposable hosted x64 runner.");
                 Require(args.Length == 4,"Expected checker, HEVC MOV, HEVC MP4 and H.264 MP4.");
                 string checker = args[0];

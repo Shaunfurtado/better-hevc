@@ -39,7 +39,7 @@ public:
     void Frame(IMFSample* sample) noexcept {
         if (file.empty()) return;
         auto count = frames.fetch_add(1, std::memory_order_relaxed) + 1;
-        if (count != 1 && count % 24 != 0) return;
+        if (count != 1 && count != 3 && count % 24 != 0) return;
         LONGLONG time = -1;
         sample->GetSampleTime(&time);
         char message[96]{};

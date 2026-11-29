@@ -96,6 +96,13 @@ int wmain(int argc, wchar_t **argv) {
     bool bars = argc == 3 && (!wcscmp(argv[2],L"--bars") || !wcscmp(argv[2],L"--bars-force"));
     bool force = argc == 3 && (!wcscmp(argv[2],L"--force") || !wcscmp(argv[2],L"--bars-force"));
     if (argc == 3 && !bars && !force) { CoUninitialize(); return 2; }
+    if (bars) {
+        wchar_t binding[128]{};
+        DWORD count = ARRAYSIZE(binding);
+        HRESULT query = AssocQueryStringW(ASSOCF_NONE,ASSOCSTR_SHELLEXTENSION,PathFindExtensionW(argv[1]),
+            L"{E357FCCD-A995-4576-B01F-234630154E96}",binding,&count);
+        std::printf("Shell association query: HRESULT 0x%08lx, handler %ls\n",static_cast<unsigned long>(query),binding);
+    }
     HBITMAP bitmap = nullptr;
     HRESULT result = thumbnail(argv[1], force ? Extraction::Force : Extraction::Normal, &bitmap);
     if (FAILED(result) || !bitmap) {

@@ -33,5 +33,5 @@ jobs:
         shell: powershell
         env:
           BETTER_HEVC_HOSTED_THUMBNAILS: disposable
-          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          BETTER_HEVC_RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: .\shell\Test-HostedThumbnails.ps1

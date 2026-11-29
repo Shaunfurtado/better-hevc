@@ -8,7 +8,8 @@ param(
     [switch]$RequireNoMicrosoftHevc,
     [switch]$TracePackage,
     [switch]$RequirePackagePlayback,
-    [switch]$ObserveOnly
+    [switch]$ObserveOnly,
+    [switch]$IsolatedDesktop
 )
 $ErrorActionPreference = 'Stop'
 if (!$Helper) { $Helper = Join-Path $PSScriptRoot '../dist/BetterHevc.Check.exe' }
@@ -54,7 +55,9 @@ function Get-LiveProcess([int]$processId) {
 }
 
 function In-Package($process, $package) {
-    $process -and $process.Path -and $process.Path.StartsWith(($package.InstallLocation + '\'), [StringComparison]::OrdinalIgnoreCase)
+    if (!$process) { return $false }
+    [FixtureBars]::PackageFamily($process.Id) -eq $package.PackageFamilyName -or
+        ($process.Path -and $process.Path.StartsWith(($package.InstallLocation + '\'), [StringComparison]::OrdinalIgnoreCase))
 }
 
 function Get-TargetWindow($package, [string]$name) {
@@ -72,23 +75,29 @@ function Get-TargetWindow($package, [string]$name) {
     }
 }
 
-function Get-AppControls($package) {
-    $ids = New-Object 'System.Collections.Generic.HashSet[string]'
+function Get-AppViews($package) {
     foreach ($w in $root.FindAll($scope::Children,$all)) {
         $process = Get-LiveProcess $w.Current.ProcessId
         if (!$process -or ($process.ProcessName -ne 'ApplicationFrameHost' -and !(In-Package $process $package))) { continue }
         $packageProcesses = @{}
+        $ids = New-Object 'System.Collections.Generic.HashSet[string]'
+        $missingCodec = $false
+        $openError = $false
+        $appId = if (In-Package $process $package) { $process.Id } else { 0 }
         foreach ($control in $w.FindAll($scope::Descendants,$all)) {
             $processId = [int]$control.Current.ProcessId
             if ($processId -lt 1) { continue }
             if (!$packageProcesses.ContainsKey($processId)) { $packageProcesses[$processId] = In-Package (Get-LiveProcess $processId) $package }
             if (!$packageProcesses[$processId]) { continue }
+            $appId = $processId
+            if ($control.Current.Name -match '(?i)0xC00D5212|HEVC Video Extensions?|missing codec|codec is missing|codec.*is required') { $missingCodec = $true }
+            if ($control.Current.Name -match "(?i)0xC00D[0-9a-f]{4}|(?:can.t|cannot|couldn.t|unable to) (?:open|play)|unsupported (?:format|encoding)|format (?:is not|isn.t) supported") { $openError = $true }
             # Fixed accessibility IDs only, never document titles, account or screen contents.
             $id = $control.Current.AutomationId
             if ($id -match '^[a-zA-Z][a-zA-Z.]{1,64}$' -and $ids.Count -lt 50) { [void]$ids.Add($id) }
         }
+        if ($appId) { [pscustomobject]@{ Window=$w; ProcessId=$appId; Controls=@($ids | Sort-Object); MissingCodec=$missingCodec; OpenError=$openError } }
     }
-    @($ids | Sort-Object)
 }
 
 function Get-TraceLines {
@@ -126,6 +135,9 @@ function Close-TestMediaSession($package, [string]$name, $priorHandles) {
 
 function Test-Host($package, [string]$flag, [string]$path) {
     $name = [IO.Path]::GetFileName($path)
+    if (@(Get-AppViews $package).Count) {
+        return [pscustomobject]@{ app=$package.Name; version=[string]$package.Version; playback=$false; reason='pre-existing app window left untouched' }
+    }
     $priorHandles = @($root.FindAll($scope::Children, $all) | ForEach-Object { $_.Current.NativeWindowHandle })
     $lineStart = @(Get-TraceLines).Count
     $target = $null
@@ -137,6 +149,8 @@ function Test-Host($package, [string]$flag, [string]$path) {
     $microsoftModule = $false
     $namedWindow = $false
     $missingControls = @()
+    $explicitMissing = $false
+    $explicitOpenError = $false
     $minimum = 0
     $maximum = 0
     try {
@@ -194,7 +208,18 @@ function Test-Host($package, [string]$flag, [string]$path) {
         }
     } finally {
         if ($activated -and (!$namedWindow -or $patterns.Count -ne 2)) {
-            try { $missingControls = @(Get-AppControls $package) } catch [Windows.Automation.ElementNotAvailableException] { }
+            try {
+                $views = @(Get-AppViews $package | Where-Object { $_.Window.Current.NativeWindowHandle -notin $priorHandles })
+                $missingControls = @($views | ForEach-Object Controls | Sort-Object -Unique)
+                $explicitMissing = @($views | Where-Object MissingCodec).Count -gt 0
+                $explicitOpenError = @($views | Where-Object OpenError).Count -gt 0
+                if ($IsolatedDesktop -and !$namedWindow -and $views.Count -eq 1) {
+                    $modules = (Get-LiveProcess $views[0].ProcessId).Modules
+                    $moduleListRead = $modules -and $modules.Count -gt 0
+                    $desktopModule = @($modules | Where-Object FileName -eq $desktopDll).Count -gt 0
+                    $microsoftModule = @($modules | Where-Object ModuleName -in 'HEVCDECODER_STORE.dll','hevcdecoder.dll').Count -gt 0
+                }
+            } catch [Windows.Automation.ElementNotAvailableException] { }
         }
         $owned = Get-TargetWindow $package $name
         if ($owned -and $owned.Window.Current.NativeWindowHandle -notin $priorHandles) {
@@ -202,6 +227,14 @@ function Test-Host($package, [string]$flag, [string]$path) {
             catch [Windows.Automation.ElementNotAvailableException] { }
         }
         if ($package.Name -eq 'Microsoft.ZuneMusic' -and $namedWindow) { Close-TestMediaSession $package $name $priorHandles }
+        if ($IsolatedDesktop -and $activated) {
+            foreach ($view in @(Get-AppViews $package)) {
+                if ($view.Window.Current.NativeWindowHandle -notin $priorHandles) {
+                    try { $view.Window.GetCurrentPattern([Windows.Automation.WindowPattern]::Pattern).Close() }
+                    catch [Windows.Automation.ElementNotAvailableException] { }
+                }
+            }
+        }
     }
     $newLines = @(Get-TraceLines | Select-Object -Skip $lineStart)
     $sessions = @{}
@@ -220,7 +253,7 @@ function Test-Host($package, [string]$flag, [string]$path) {
     [pscustomobject]@{
         app=$package.Name; version=[string]$package.Version; activated=$activated; activationHresult=$launch.hresult; matchedWindow=$namedWindow
         timelineRangePercent=[Math]::Round(($maximum - $minimum), 1); renderedPatterns=$patterns.Count
-        observedControlsOnFailure=$missingControls
+        observedControlsOnFailure=$missingControls; reportedMissingCodec=$explicitMissing; reportedOpenError=$explicitOpenError
         playback=($activated -and $maximum - $minimum -gt 10 -and $patterns.Count -eq 2)
         moduleListRead=$moduleListRead; desktopModule=$desktopModule; microsoftModule=$microsoftModule
         newTraceLines=$newLines.Count; decoderSessions=@($sessions.Values)
@@ -229,12 +262,6 @@ function Test-Host($package, [string]$flag, [string]$path) {
     }
 }
 
-# A clean test desktop prevents reusing a real playback session.
-$busyWindows = @(Get-Process Photos,Microsoft.Media.Player -ErrorAction SilentlyContinue | Where-Object MainWindowHandle -ne 0)
-$mediaFrame = @($root.FindAll($scope::Children,$all) | Where-Object {
-    $_.Current.Name -eq 'Media Player' -and (Get-LiveProcess $_.Current.ProcessId).ProcessName -eq 'ApplicationFrameHost'
-})
-if ($busyWindows.Count -or $mediaFrame.Count) { throw 'Close the open Photos and Media Player windows before this desktop test.' }
 $tracePath = $null; $marker = $null; $createdMarker = $false
 $workspace = [IO.Directory]::CreateDirectory((Join-Path ([IO.Path]::GetTempPath()) ('better-hevc-fixture-' + [guid]::NewGuid().ToString('N'))))
 $clips = @('photos','media-player' | ForEach-Object { Join-Path $workspace.FullName ("test-" + $_ + '-' + [guid]::NewGuid().ToString('N') + '.mov') })
@@ -257,9 +284,17 @@ try {
     }
     Copy-Item -LiteralPath $source -Destination $clips[0]
     Copy-Item -LiteralPath $clips[0] -Destination $clips[1]
-    $results = @(Test-Host $hosts[$packageNames[0]] '--photos' $clips[0]; Test-Host $hosts[$packageNames[1]] '--media-player' $clips[1])
+    $flags = @('--photos','--media-player')
+    $results = @(for ($i=0; $i -lt $packageNames.Count; $i++) {
+        $package = $hosts[$packageNames[$i]]
+        try { Test-Host $package $flags[$i] $clips[$i] }
+        catch { [pscustomobject]@{ app=$package.Name; version=[string]$package.Version; playback=$false; error=$_.FullyQualifiedErrorId; stack=$_.ScriptStackTrace } }
+    })
     if ($RequireNoMicrosoftHevc) { Assert-NoMicrosoftHevc }
-    [pscustomobject]@{ profile=$Profile; fixtureSha256=(Get-FileHash -LiteralPath $clips[0]).Hash; microsoftForCurrentUser=@(Get-MicrosoftHevc); traceEnabled=[bool]$tracePath; results=$results } | ConvertTo-Json -Depth 6
+    $environment = [pscustomobject]@{ session=(Get-Process -Id $PID).SessionId; consoleSession=[FixtureBars]::WTSGetActiveConsoleSessionId()
+        desktop=[FixtureBars]::Desktop(); explorerSessions=@(Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object SessionId)
+        visibleRootWindows=$root.FindAll($scope::Children,$all).Count }
+    [pscustomobject]@{ profile=$Profile; desktopEnvironment=$environment; fixtureSha256=(Get-FileHash -LiteralPath $clips[0]).Hash; microsoftForCurrentUser=@(Get-MicrosoftHevc); traceEnabled=[bool]$tracePath; results=$results } | ConvertTo-Json -Depth 6
     if (!$ObserveOnly -and @($results | Where-Object { !$_.playback }).Count) { throw 'A stock app failed the moving-image and timeline checks.' }
     if ($RequirePackagePlayback -and @($results | Where-Object { !$_.attributedPlayback }).Count) {
         throw 'A sustained output sequence with the stock app caller identity was missing.'

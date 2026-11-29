@@ -1,9 +1,52 @@
 using System;
 using System.Runtime.InteropServices;
+using System.Text;
 
 // Reads sparse points from the verified fixture window. No desktop images are saved.
 public static class FixtureBars
 {
+    [DllImport("kernel32")] static extern IntPtr OpenProcess(uint access, bool inherit, int process);
+    [DllImport("kernel32")] static extern bool CloseHandle(IntPtr handle);
+    [DllImport("kernel32", CharSet=CharSet.Unicode)] static extern int GetPackageFamilyName(IntPtr process, ref uint length, StringBuilder family);
+    [DllImport("kernel32")] public static extern uint WTSGetActiveConsoleSessionId();
+    [DllImport("user32")] static extern IntPtr GetProcessWindowStation();
+    [DllImport("user32")] static extern IntPtr GetThreadDesktop(uint id);
+    [DllImport("kernel32")] static extern uint GetCurrentThreadId();
+    [DllImport("user32")] static extern IntPtr OpenInputDesktop(uint flags, bool inherit, uint access);
+    [DllImport("user32")] static extern bool CloseDesktop(IntPtr desktop);
+    [DllImport("user32", CharSet=CharSet.Unicode)] static extern bool GetUserObjectInformation(IntPtr obj, int index, StringBuilder name, int bytes, out int needed);
+
+    static string ObjectName(IntPtr handle)
+    {
+        if (handle == IntPtr.Zero) return "unavailable";
+        var name = new StringBuilder(256);
+        int needed;
+        return GetUserObjectInformation(handle, 2, name, 512, out needed) ? name.ToString() : "unavailable";
+    }
+
+    public static string Desktop()
+    {
+        var input = OpenInputDesktop(0, false, 1);
+        try
+        {
+            return ObjectName(GetProcessWindowStation()) + "/" + ObjectName(GetThreadDesktop(GetCurrentThreadId()))
+                + ", input=" + ObjectName(input);
+        }
+        finally { if (input != IntPtr.Zero) CloseDesktop(input); }
+    }
+
+    public static string PackageFamily(int pid)
+    {
+        var handle = OpenProcess(0x1000, false, pid);
+        if (handle == IntPtr.Zero) return null;
+        try
+        {
+            uint length = 256;
+            var family = new StringBuilder((int)length);
+            return GetPackageFamilyName(handle, ref length, family) == 0 ? family.ToString() : null;
+        }
+        finally { CloseHandle(handle); }
+    }
     [StructLayout(LayoutKind.Sequential)]
     struct Point { public int X, Y; }
     [DllImport("user32")] static extern IntPtr GetDC(IntPtr window);

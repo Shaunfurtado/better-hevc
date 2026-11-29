@@ -45,6 +45,8 @@ Use a disposable Windows test account with Developer Mode already enabled to tes
     -MainVideo C:\fixtures\main.mov -Main10Video C:\fixtures\main10.mov
 ```
 
+Run the app-service probes from a regular PowerShell window in the registered user's interactive desktop session. Windows SDK error `0xC00DB3B0` (`MF_E_MEDIA_EXTENSION_APPSERVICE_CONNECTION_FAILED`) means Media Foundation could not connect to the app service. An elevated caller can fail at this step. Re-run `ProbeService.exe` with the package family name from the regular session to see codec discovery, named activation and direct `OpenAsync` status separately. [Microsoft's app-service elevation discussion](https://github.com/microsoft/DesktopBridgeToUWP-Samples/issues/93)
+
 For a longer-lived developer preview, extract the entire preview ZIP to a permanent folder and run the following commands there in Windows PowerShell. The helper requires Developer Mode to be enabled already. It records the unpacked path and version in the current account. Leave the unpacked files in place while registered. A pre-existing package installed by another tool is preserved.
 
 ```powershell

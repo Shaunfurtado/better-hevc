@@ -18,6 +18,8 @@ Run `./shell/Test-Thumbnails.ps1` with an FFmpeg build that includes libx265. Th
 
 On the Windows 11 x64 development laptop, both IShellItemImageFactory with SIIGBF_THUMBNAILONLY and IThumbnailCache with WTS_FORCEEXTRACTION produced a 256 × 144 image with red and blue pixel samples at the expected positions. Extraction on the unregistered test extension failed before and after. The stock MOV handler on this machine also failed on that particular 4:4:4 fixture. This checks fresh extraction through Windows Shell without replacing the laptop's real video handlers. The test does not inspect the surrogate's integrity token.
 
+The x64 GitHub-hosted acceptance step runs `Test-HostedThumbnails.ps1` on a disposable account. It requires an available Windows Shell thumbnail cache and zero enumerated HEVC video decoders before enabling the real product configuration. It checks a Main MOV, Main 10 MP4 and H.264 MP4 through both Shell APIs using fresh filenames. Five sampled RGB colors must match the source sequence or its mirrored phase. The test compares the initial open-with and thumbnail settings for all five product extensions after removal. The MP4 fixtures were remuxed from `native/tests/fixtures` using `ffmpeg -i input.mov -map 0:v:0 -c copy -movflags +faststart output.mp4`.
+
 ### Thumbnail latency
 
 Run `./shell/Test-Thumbnails.ps1 -Benchmark` to generate the two fixtures and time Windows Shell at a requested thumbnail size of 256 pixels. On Windows 11 build 26300 with a Ryzen 7 5800H, three independent registrations on throwaway extensions produced these ranges in milliseconds. Each run used a new copy of each fixture and a new probe process.
