@@ -9,5 +9,7 @@ cl /nologo /std:c++17 /utf-8 /EHsc /W4 /O2 /MT /guard:cf /DUNICODE /D_UNICODE "%
 if errorlevel 1 exit /b 1
 cl /nologo /std:c++17 /utf-8 /EHsc /W4 /O2 /MT /DUNICODE /D_UNICODE "%~dp0..\decoder\DecoderCheck.cpp" "%~dp0NamedDecoder.cpp" /link /OUT:"%~2\CheckServiceFrames.exe" mfplat.lib mfreadwrite.lib mfuuid.lib ole32.lib bcrypt.lib
 if errorlevel 1 exit /b 1
+cl /nologo /std:c++17 /utf-8 /EHsc /W4 /O2 /MT /DUNICODE /D_UNICODE "%~dp0CheckDefaultPlayer.cpp" /link /OUT:"%~2\CheckDefaultPlayer.exe" windowsapp.lib runtimeobject.lib d3d11.lib dxgi.lib ole32.lib
+if errorlevel 1 exit /b 1
 "%WindowsSdkVerBinPath%x64\makeappx.exe" pack /o /d "%~4" /p "%~5"
 exit /b %errorlevel%
