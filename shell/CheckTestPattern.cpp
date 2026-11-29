@@ -9,6 +9,8 @@
 #include <chrono>
 #include <vector>
 #include <wrl/client.h>
+#include <mfapi.h>
+#include <mfidl.h>
 
 using Microsoft::WRL::ComPtr;
 enum class Extraction { Normal, Force, Cached };
@@ -66,14 +68,36 @@ static int benchmark(PCWSTR file) {
 int wmain(int argc, wchar_t **argv) {
     if (argc != 2 && argc != 3) return 2;
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 3;
+    if (argc == 2 && wcscmp(argv[1],L"--clean-inventory") == 0) {
+        ComPtr<IThumbnailCache> cache;
+        HRESULT hr = CoCreateInstance(CLSID_LocalThumbnailCache,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&cache));
+        if (FAILED(hr)) {
+            std::printf("Windows Shell thumbnail cache unavailable (HRESULT 0x%08lx).\n", static_cast<unsigned long>(hr));
+            return 77;
+        }
+        if (FAILED(MFStartup(MF_VERSION))) return 3;
+        MFT_REGISTER_TYPE_INFO input{MFMediaType_Video,MFVideoFormat_HEVC};
+        IMFActivate** list = nullptr;
+        UINT32 count=0;
+        hr = MFTEnumEx(MFT_CATEGORY_VIDEO_DECODER,MFT_ENUM_FLAG_ALL,&input,nullptr,&list,&count);
+        for (UINT32 i=0;i<count;++i) list[i]->Release();
+        CoTaskMemFree(list);
+        MFShutdown();
+        cache.Reset();
+        CoUninitialize();
+        std::printf("Windows Shell cache available, HEVC MFT inventory count=%u, HRESULT 0x%08lx.\n",count,static_cast<unsigned long>(hr));
+        return SUCCEEDED(hr) && count == 0 ? 0 : 6;
+    }
     if (argc == 3 && wcscmp(argv[2],L"--benchmark") == 0) {
         const int result = benchmark(argv[1]);
         CoUninitialize();
         return result;
     }
-    if (argc == 3 && wcscmp(argv[2],L"--force") != 0) { CoUninitialize(); return 2; }
+    bool bars = argc == 3 && (!wcscmp(argv[2],L"--bars") || !wcscmp(argv[2],L"--bars-force"));
+    bool force = argc == 3 && (!wcscmp(argv[2],L"--force") || !wcscmp(argv[2],L"--bars-force"));
+    if (argc == 3 && !bars && !force) { CoUninitialize(); return 2; }
     HBITMAP bitmap = nullptr;
-    HRESULT result = thumbnail(argv[1], argc == 3 ? Extraction::Force : Extraction::Normal, &bitmap);
+    HRESULT result = thumbnail(argv[1], force ? Extraction::Force : Extraction::Normal, &bitmap);
     if (FAILED(result) || !bitmap) {
         std::printf("No thumbnail, HRESULT 0x%08lx\n", static_cast<unsigned long>(result));
         CoUninitialize();
@@ -96,6 +120,23 @@ int wmain(int argc, wchar_t **argv) {
     CoUninitialize();
     if (rows != info.bmHeight) return 4;
     auto mid = static_cast<size_t>(info.bmHeight/2)*info.bmWidth;
+    if (bars) {
+        // The source alternates these five bands and their mirror every second.
+        const DWORD expected[] = {0xff00ff,0x0000ff,0xffff00,0x00ff00,0xff0000};
+        bool forward=true, reverse=true;
+        std::printf("Thumbnail %ld x %ld; sampled RGB",info.bmWidth,info.bmHeight);
+        for (unsigned i=0;i<5;++i) {
+            DWORD color = pixels[mid + (2*i+1)*info.bmWidth/10] & 0xffffff;
+            std::printf(" %06lx",color);
+            for (unsigned shift : {0,8,16}) {
+                const int channel=(color>>shift)&0xff;
+                forward &= abs(channel-int((expected[i]>>shift)&0xff))<72;
+                reverse &= abs(channel-int((expected[4-i]>>shift)&0xff))<72;
+            }
+        }
+        std::printf("\n");
+        return info.bmWidth >= 32 && info.bmHeight >= 20 && (forward || reverse) ? 0 : 5;
+    }
     DWORD left = pixels[mid + info.bmWidth/4];
     DWORD right = pixels[mid + 3*info.bmWidth/4];
     std::printf("Thumbnail %ld x %ld; left %06lx; right %06lx\n", info.bmWidth, info.bmHeight,

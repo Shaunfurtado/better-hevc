@@ -29,3 +29,9 @@ jobs:
       - name: Test system-wide desktop decoding and complete removal on the disposable runner
         shell: powershell
         run: .\codec\desktop\Test-DesktopCodec.ps1 -CheckDefaultPlayer $env:DEFAULT_PLAYER
+      - name: Check ordinary Explorer video thumbnails and restore prior bindings
+        shell: powershell
+        env:
+          BETTER_HEVC_HOSTED_THUMBNAILS: disposable
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: .\shell\Test-HostedThumbnails.ps1

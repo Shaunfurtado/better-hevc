@@ -14,3 +14,4 @@
 *.dll
 !/codec/fixtures/*.mov
 !/native/tests/fixtures/*.mov
+!/shell/tests/fixtures/*.mp4

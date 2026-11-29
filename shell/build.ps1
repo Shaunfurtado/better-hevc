@@ -23,5 +23,8 @@ if ($BuildTests) {
     $testExe = Join-Path $work 'RegistrationChecks.exe'
     & $csc /nologo /target:exe /langversion:5 /platform:x64 /codepage:65001 /warnaserror+ "/out:$testExe" "/resource:$dll,BetterHevcThumbnail.dll" "$PSScriptRoot\ThumbnailState.cs" "$PSScriptRoot\ThumbnailEngine.cs" "$PSScriptRoot\tests\RegistrationChecks.cs"
     if ($LASTEXITCODE) { throw 'The thumbnail regression checks failed to build.' }
+    $hostedExe = Join-Path $work 'HostedChecks.exe'
+    & $csc /nologo /target:exe /langversion:5 /platform:x64 /codepage:65001 /warnaserror+ "/out:$hostedExe" "/resource:$dll,BetterHevcThumbnail.dll" "$PSScriptRoot\ThumbnailState.cs" "$PSScriptRoot\ThumbnailEngine.cs" "$PSScriptRoot\tests\HostedChecks.cs"
+    if ($LASTEXITCODE) { throw 'The hosted thumbnail checks failed to build.' }
 }
 Get-Item -LiteralPath $exe | Select-Object FullName,Length
