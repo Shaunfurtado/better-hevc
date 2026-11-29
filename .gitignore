@@ -12,3 +12,4 @@
 *.zip
 *.exe
 *.dll
+!/codec/fixtures/*.mov

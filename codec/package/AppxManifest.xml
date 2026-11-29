@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap4="http://schemas.microsoft.com/appx/manifest/uap/windows10/4"
+         IgnorableNamespaces="uap uap4">
+  <Identity Name="BetterHEVC.OpenDecoder" Publisher="CN=Better HEVC Development"
+            Version="0.2.0.0" ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>Better HEVC Decoder (experimental)</DisplayName>
+    <PublisherDisplayName>Better HEVC</PublisherDisplayName>
+    <Logo>Assets\Store.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0"/>
+  </Dependencies>
+  <Resources><Resource Language="en-us"/></Resources>
+  <Applications>
+    <Application Id="Codec">
+      <uap:VisualElements DisplayName="Better HEVC Decoder" Description="HEVC video decoder"
+        AppListEntry="none" Square150x150Logo="Assets\Medium.png" Square44x44Logo="Assets\Small.png" BackgroundColor="transparent"/>
+      <Extensions>
+        <uap:Extension Category="windows.appService" EntryPoint="BetterHevc.Codec.BackgroundTask">
+          <uap:AppService Name="BetterHevc.Codec" uap4:SupportsMultipleInstances="true"/>
+        </uap:Extension>
+        <uap4:Extension Category="windows.mediaCodec">
+          <uap4:MediaCodec DisplayName="Better HEVC Service Decoder" Description="Software HEVC video decoder"
+                           Category="videoDecoder" AppServiceName="BetterHevc.Codec">
+            <uap4:MediaEncodingProperties>
+              <uap4:InputTypes>
+                <uap4:InputType SubType="43564548-0000-0010-8000-00AA00389B71"/>
+              </uap4:InputTypes>
+              <uap4:OutputTypes>
+                <uap4:OutputType SubType="3231564E-0000-0010-8000-00AA00389B71"/>
+                <uap4:OutputType SubType="30313050-0000-0010-8000-00AA00389B71"/>
+              </uap4:OutputTypes>
+            </uap4:MediaEncodingProperties>
+          </uap4:MediaCodec>
+        </uap4:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Extensions>
+    <Extension Category="windows.activatableClass.inProcessServer">
+      <InProcessServer>
+        <Path>BetterHevcCodecService.dll</Path>
+        <ActivatableClass ActivatableClassId="BetterHevc.Codec.BackgroundTask" ThreadingModel="both"/>
+      </InProcessServer>
+    </Extension>
+  </Extensions>
+</Package>

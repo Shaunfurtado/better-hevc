@@ -1,0 +1,16 @@
+Better HEVC for Windows 11 x64
+
+1. Extract the entire ZIP into one folder and open BetterHevc.Windows.exe.
+2. Drop an original MOV or MP4 onto the window. Windows checks the Explorer thumbnail and HEVC frame separately.
+3. Choose Open in Photos or Open in Media Player to open the original recording.
+
+For missing thumbnails, choose Thumbnail setup, then Enable thumbnails. The first setup downloads Icaros from its publisher. Large icons in Explorer show the previews. To undo the change, reopen Thumbnail setup and choose Restore previous handlers.
+
+For a supported phone file without a Windows decoder, Register device codec can recover a manufacturer package already staged on Windows 11 24H2 or later. Device codec in Store opens Microsoft's official manufacturer listing. Availability depends on the device. The portable kit does not include a Microsoft codec.
+
+The independent Better HEVC decoder is a separate developer preview. See the release notes for the tested apps, formats and installation requirements.
+
+The kit runs under your account. Windows default apps opens Settings if you want to change what double-clicking a video does.
+
+Source, evidence and releases
+https://github.com/Shaunfurtado/better-hevc

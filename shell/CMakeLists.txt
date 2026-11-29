@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20)
+project(BetterHevcThumbnails LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
+add_library(BetterHevcThumbnail SHARED ThumbnailBridge.cpp ThumbnailBridge.def)
+add_executable(CheckTestPattern EXCLUDE_FROM_ALL CheckTestPattern.cpp)
+target_link_libraries(CheckTestPattern PRIVATE ole32 shell32 gdi32 uuid)

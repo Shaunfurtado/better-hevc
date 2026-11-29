@@ -8,6 +8,7 @@
 #include <mfidl.h>
 #include <mfreadwrite.h>
 #include <wrl/client.h>
+#include "../native/raw_frame.h"
 
 #include <cstdio>
 #include <cwchar>
@@ -52,18 +53,12 @@ void reportError(const MediaError& error) {
 }
 
 DWORD describeOutput(IMFSourceReader* reader, const GUID& requestedSubtype) {
-    ComPtr<IMFMediaType> type;
-    check(reader->GetCurrentMediaType(videoStream, &type), "Inspect negotiated video type");
-    GUID subtype{};
-    check(type->GetGUID(MF_MT_SUBTYPE, &subtype), "Read negotiated pixel format");
-    if (subtype != requestedSubtype) throw std::runtime_error("Unexpected negotiated pixel format.");
-    UINT32 width = 0, height = 0;
-    check(MFGetAttributeSize(type.Get(), MF_MT_FRAME_SIZE, &width, &height), "Read output dimensions");
-    UINT32 minimumBytes = 0;
-    check(MFCalculateImageSize(subtype, width, height, &minimumBytes), "Calculate raw frame size");
-    if (minimumBytes == 0) throw std::runtime_error("The negotiated frame size is zero.");
-    std::printf("Output %s, %u x %u\n", subtype == MFVideoFormat_P010 ? "P010" : "NV12", width, height);
-    return minimumBytes;
+    raw_frame::Format format;
+    check(raw_frame::describe(reader, format), "Inspect negotiated video type");
+    if (format.subtype != requestedSubtype) throw std::runtime_error("Unexpected negotiated pixel format.");
+    std::printf("Output %s, %u x %u\n", format.subtype == MFVideoFormat_P010 ? "P010" : "NV12",
+                format.width, format.height);
+    return format.minimumBytes;
 }
 
 void probe(const wchar_t* file, bool forceP010) {
@@ -88,11 +83,7 @@ void probe(const wchar_t* file, bool forceP010) {
 
     // Profile ID 2 is Main 10. Some containers omit the profile attribute.
     const GUID& outputSubtype = (forceP010 || profile == 2) ? MFVideoFormat_P010 : MFVideoFormat_NV12;
-    ComPtr<IMFMediaType> request;
-    check(MFCreateMediaType(&request), "Create raw video type");
-    check(request->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video), "Set video type");
-    check(request->SetGUID(MF_MT_SUBTYPE, outputSubtype), "Set raw pixel format");
-    check(reader->SetCurrentMediaType(videoStream, nullptr, request.Get()), "Negotiate decoded HEVC output");
+    check(raw_frame::request(reader.Get(), outputSubtype), "Negotiate decoded HEVC output");
     DWORD minimumBytes = 0;
 
     PROPVARIANT position{};
@@ -112,14 +103,8 @@ void probe(const wchar_t* file, bool forceP010) {
         if (sample && timestamp >= oneSecond) {
             if (!minimumBytes) minimumBytes = describeOutput(reader.Get(), outputSubtype);
             if (timestamp <= previousTime) throw std::runtime_error("Frame timestamps did not advance.");
-            ComPtr<IMFMediaBuffer> buffer;
-            check(sample->ConvertToContiguousBuffer(&buffer), "Access the raw frame buffer");
-            BYTE* pixels = nullptr;
             DWORD bytes = 0;
-            check(buffer->Lock(&pixels, nullptr, &bytes), "Map the raw frame");
-            const bool complete = pixels != nullptr && bytes >= minimumBytes;
-            check(buffer->Unlock(), "Unmap the raw frame");
-            if (!complete) throw std::runtime_error("The raw frame is shorter than the negotiated image size.");
+            check(raw_frame::map(sample.Get(), minimumBytes, bytes), "Map a complete decoded frame");
             std::printf("Frame %u at %.3f s, %lu mapped bytes\n", ++frames,
                         static_cast<double>(timestamp) / oneSecond, static_cast<unsigned long>(bytes));
             previousTime = timestamp;

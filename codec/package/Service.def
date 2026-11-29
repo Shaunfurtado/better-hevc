@@ -1,0 +1,4 @@
+LIBRARY BetterHevcCodecService
+EXPORTS
+    DllGetActivationFactory PRIVATE
+    DllCanUnloadNow PRIVATE
