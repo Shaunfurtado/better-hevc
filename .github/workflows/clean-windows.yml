@@ -7,16 +7,14 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
-      - name: Build the x64 service and Windows Shell helper
+      - name: Build the Windows Shell helper
         shell: powershell
         run: |
-          .\codec\decoder\build.ps1
-          $build = .\codec\package\build.ps1
           New-Item -ItemType Directory -Path build\host-test | Out-Null
-          Copy-Item -LiteralPath $build.Layout -Destination build\host-test\layout -Recurse
-          Copy-Item -LiteralPath $build.CheckFrames -Destination build\host-test
-          Copy-Item -LiteralPath $build.CheckDefaultPlayer -Destination build\host-test
           .\native\build.ps1 -OutputDirectory build\host-test
+      - name: Cross-compile a native ARM64 desktop transform for the Windows 11 runner
+        shell: powershell
+        run: .\codec\desktop\Stage-Arm64CI.ps1 -OutputDirectory build\host-test\arm64
       - uses: actions/upload-artifact@v4
         with:
           name: host-test
@@ -32,13 +30,9 @@ jobs:
         with:
           name: host-test
           path: build/host-test
-      - name: Inventory the disposable Windows desktop
+      - name: Prepare and verify the extension-free disposable desktop
         shell: powershell
-        run: |
-          Get-ComputerInfo -Property WindowsProductName,OsBuildNumber,OsArchitecture
-          Get-AppxPackage | Where-Object { $_.Name -match '^Microsoft\.(HEVC|Windows\.Photos|ZuneMusic)' } | Select-Object Name,Version,Architecture
-          "Interactive user session: $([Environment]::UserInteractive)"
-          if (Get-AppxPackage 'Microsoft.HEVCVideoExtension*') { throw 'The runner already has a Microsoft HEVC package. This image cannot establish an independent baseline.' }
+        run: .\.github\scripts\Prepare-HostedMediaDesktop.ps1
       - name: Compare default Media Foundation before and after codec registration
         shell: powershell
         run: |
@@ -47,19 +41,19 @@ jobs:
           Write-Host 'Default Windows reader before registration'
           & "$stage\BetterHevc.Check.exe" $inputFile
           Write-Host 'Default Windows.Media.Playback.MediaPlayer before registration'
-          & "$stage\CheckDefaultPlayer.exe" $inputFile
+          & "$stage\arm64\CheckDefaultPlayer.exe" $inputFile
           "Default MediaPlayer before registration, process exit $LASTEXITCODE" >> $env:GITHUB_STEP_SUMMARY
           # Developer Mode is configured only in this disposable CI virtual machine.
           $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock'
           New-Item -Force -Path $key | Out-Null
           New-ItemProperty -Path $key -Name AllowDevelopmentWithoutDevLicense -PropertyType DWord -Value 1 -Force | Out-Null
-          .\codec\package\Manage-DevelopmentPackage.ps1 -Action Install -Layout "$stage\layout"
+          .\codec\package\Manage-DevelopmentPackage.ps1 -Action Install -Layout "$stage\arm64\service\layout"
           Write-Host 'Explicitly activated Better HEVC service'
-          .\codec\decoder\Test-Pixels.ps1 -Checker "$stage\CheckServiceFrames.exe"
+          .\codec\decoder\Test-Pixels.ps1 -Checker "$stage\arm64\service\CheckServiceFrames.exe"
           Write-Host 'Default Windows reader after registration'
           & "$stage\BetterHevc.Check.exe" $inputFile
           Write-Host 'Default Windows.Media.Playback.MediaPlayer after registration'
-          & "$stage\CheckDefaultPlayer.exe" $inputFile
+          & "$stage\arm64\CheckDefaultPlayer.exe" $inputFile
           "Default MediaPlayer after registration, process exit $LASTEXITCODE" >> $env:GITHUB_STEP_SUMMARY
           exit 0
       - name: Exercise installed inbox applications when an interactive desktop is available
@@ -69,12 +63,46 @@ jobs:
             'Inbox-app rendering untested. The runner image lacks one or both applications.' >> $env:GITHUB_STEP_SUMMARY
             return
           }
-          if (!(Get-Command ffmpeg.exe -ErrorAction SilentlyContinue)) {
-            choco install ffmpeg --yes --no-progress --limit-output
-            if ($LASTEXITCODE) { throw 'Could not prepare the synthetic test video.' }
-          }
-          .\native\Test-StockApps.ps1 -Helper .\build\host-test\BetterHevc.Check.exe -RequireNoMicrosoftHevc -TracePackage -RequirePackagePlayback
+          .\native\Test-StockApps.ps1 -FixtureDirectory native\tests\fixtures -Helper .\build\host-test\BetterHevc.Check.exe -RequireNoMicrosoftHevc -TracePackage -RequirePackagePlayback
       - name: Remove the test registration
         if: always()
         shell: powershell
         run: .\codec\package\Manage-DevelopmentPackage.ps1 -Action Remove
+  desktop:
+    needs: build
+    runs-on: windows-11-arm
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: host-test
+          path: build/host-test
+      - name: Prepare and verify the extension-free disposable desktop
+        shell: powershell
+        run: .\.github\scripts\Prepare-HostedMediaDesktop.ps1
+      - name: Check automatic selection with the native ARM64 desktop decoder
+        shell: powershell
+        run: |
+          $dir = (Resolve-Path build\host-test\arm64).Path
+          .\codec\decoder\Test-Pixels.ps1 -Checker "$dir\DecoderCheck.exe"
+          & "$dir\desktop\DesktopProbe.exe" direct
+          if ($LASTEXITCODE) { throw 'Could not activate the native desktop transform.' }
+          $video = (Resolve-Path codec\fixtures\main.mov).Path
+          & "$dir\CheckDefaultPlayer.exe" $video
+          "Default Windows.Media.Playback.MediaPlayer before installation, exit $LASTEXITCODE" >> $env:GITHUB_STEP_SUMMARY
+          try {
+            & "$dir\desktop\DesktopCodec.ps1" Install
+            & "$dir\desktop\DesktopProbe.exe" auto $video
+            if ($LASTEXITCODE) { throw 'Default Source Reader failed to decode through the installed desktop transform.' }
+            & "$dir\CheckDefaultPlayer.exe" $video
+            "Default Windows.Media.Playback.MediaPlayer after installation, exit $LASTEXITCODE" >> $env:GITHUB_STEP_SUMMARY
+          } finally {
+            & "$dir\desktop\DesktopCodec.ps1" Remove
+            & "$dir\desktop\DesktopProbe.exe" absent
+            if ($LASTEXITCODE) { throw 'Desktop decoder is still registered.' }
+          }
+      - name: Check Photos and Media Player with the desktop decoder
+        shell: powershell
+        run: |
+          .\native\Test-DesktopStockApps.ps1 -DesktopDirectory build\host-test\arm64\desktop -Helper build\host-test\BetterHevc.Check.exe -FixtureDirectory native\tests\fixtures

@@ -17,7 +17,7 @@ $registry = 'SOFTWARE\Classes\CLSID\' + $id
 $lm = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine','Registry64')
 $trusted = @('S-1-5-18','S-1-5-32-544','S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464')
 $admin = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
-$payload = @('BetterHevcDesktop.dll','DesktopProbe.exe','libde265.dll','GPL-3.0.txt','LGPL-3.0.txt','THIRD-PARTY.txt','DesktopCodec.ps1','README.md')
+$payload = @('BetterHevcDesktop.dll','DesktopProbe.exe','libde265.dll','GPL-3.0.txt','LGPL-3.0.txt','THIRD-PARTY.txt','LICENSE.txt','DesktopCodec.ps1','README.md')
 
 function Assert-Regular([string]$path) {
     if ([IO.File]::GetAttributes($path) -band [IO.FileAttributes]::ReparsePoint) { throw "Redirected install path: $path" }
@@ -41,6 +41,22 @@ function Set-PrivateOwner([string]$path) {
     $acl.SetOwner($admin)
     Set-Acl -LiteralPath $path -AclObject $acl
     Assert-Private $path
+}
+function Set-DirectorySecurity {
+    # A CREATOR OWNER entry on the parent can resolve to an individual admin's
+    # user SID, which also has a non-elevated token. Give only admin identities
+    # write access. Standard and packaged applications can read the codec.
+    $acl = [Security.AccessControl.DirectorySecurity]::new()
+    $acl.SetOwner($admin)
+    $acl.SetAccessRuleProtection($true,$false)
+    foreach ($entry in @('S-1-5-18','S-1-5-32-544','S-1-5-32-545','S-1-15-2-1','S-1-15-2-2')) {
+        $sid = [Security.Principal.SecurityIdentifier]::new($entry)
+        $rights = if ($trusted -contains $entry) { 'FullControl' } else { 'ReadAndExecute' }
+        $rule = [Security.AccessControl.FileSystemAccessRule]::new($sid,$rights,'ContainerInherit,ObjectInherit','None','Allow')
+        $acl.AddAccessRule($rule)
+    }
+    Set-Acl -LiteralPath $directory -AclObject $acl
+    Assert-Private $directory
 }
 function Assert-Marker {
     if (!(Test-Path -LiteralPath $marker -PathType Leaf)) { throw "A different installation occupies $directory" }
@@ -121,7 +137,7 @@ try {
     $ownClass = $false
     $catalogAttempted = $false
     try {
-        Set-PrivateOwner $directory
+        Set-DirectorySecurity
         [IO.File]::WriteAllText($marker, $id)
         Set-PrivateOwner $marker
         foreach ($name in ($payload + 'SHA256SUMS.txt')) {
@@ -142,7 +158,7 @@ try {
         $catalogAttempted = $true
         Invoke-Probe register
         Invoke-Probe enumerate
-        Write-Host "Installed the experimental x64 desktop decoder in $directory"
+        Write-Host "Installed the experimental desktop decoder in $directory"
     } catch {
         $failure = $_
         if ($ownClass) {

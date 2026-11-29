@@ -12,10 +12,12 @@ $recordDir = Join-Path $env:LOCALAPPDATA 'Better HEVC/Development'
 $recordPath = Join-Path $recordDir 'package-registration.json'
 function Read-Package { Get-AppxPackage -Name $name -ErrorAction Stop }
 function Test-Match($Package, $Record) {
-    return ($Package.Name -eq $name -and $Package.Publisher -eq $publisher -and
+    # The first release recorded layout and version and accepted x64 exclusively.
+    $arch = if ($Record.PSObject.Properties['Architecture']) { $Record.Architecture } else { 'x64' }
+    return ($arch -in 'x64','arm64' -and $Package.Name -eq $name -and $Package.Publisher -eq $publisher -and
         $Package.IsDevelopmentMode -and $Package.InstallLocation -eq $Record.Layout -and
         [string]$Package.Version -eq $Record.Version -and
-        [string]$Package.Architecture -eq 'X64')
+        [string]$Package.Architecture -eq $arch)
 }
 $mutex = [Threading.Mutex]::new($false, 'Local\BetterHEVC.DevelopmentRegistration')
 $held = $false
@@ -50,11 +52,11 @@ try {
     $layoutPath = (Resolve-Path -LiteralPath $Layout).Path
     $manifest = (Resolve-Path -LiteralPath (Join-Path $layoutPath 'AppxManifest.xml')).Path
     $identity = ([xml][IO.File]::ReadAllText($manifest)).Package.Identity
-    if ($identity.Name -ne $name -or $identity.Publisher -ne $publisher -or $identity.ProcessorArchitecture -ne 'x64') {
-        throw 'The selected layout is not the Better HEVC x64 development package.'
+    if ($identity.Name -ne $name -or $identity.Publisher -ne $publisher -or $identity.ProcessorArchitecture -notin 'x64','arm64') {
+        throw 'The selected layout is not a Better HEVC x64 or ARM64 development package.'
     }
     if ($existing) {
-        if ($record -and (Test-Match $existing[0] $record) -and $record.Layout -eq $layoutPath -and $record.Version -eq $identity.Version) {
+        if ($record -and (Test-Match $existing[0] $record) -and $record.Layout -eq $layoutPath -and $record.Version -eq $identity.Version -and [string]$existing[0].Architecture -eq [string]$identity.ProcessorArchitecture) {
             Write-Output 'This Better HEVC development layout is already registered.'
             return
         }
@@ -63,7 +65,7 @@ try {
     $dev = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' -ErrorAction SilentlyContinue
     if (!$dev.AllowDevelopmentWithoutDevLicense) { throw 'This unsigned layout requires a Windows test PC with Developer Mode already enabled.' }
     [void][IO.Directory]::CreateDirectory($recordDir)
-    $record = [pscustomobject]@{ Layout = $layoutPath; Version = [string]$identity.Version }
+    $record = [pscustomobject]@{ Layout = $layoutPath; Version = [string]$identity.Version; Architecture = [string]$identity.ProcessorArchitecture }
     # Save ownership before deployment so an interrupted install can be recovered.
     $temp = Join-Path $recordDir ([Guid]::NewGuid().ToString('N') + '.tmp')
     try {

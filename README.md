@@ -1,10 +1,22 @@
 # Better HEVC
 
-A portable video player for Windows 11 x64. Open a phone recording by dropping it on the window, even if Windows has no HEVC extension. Better HEVC plays the original file through VideoLAN’s native Windows renderer and can reuse a current VLC installation.
+Better HEVC helps Windows 11 x64 show phone video thumbnails in Explorer and open original recordings in Photos or modern Media Player. It also includes an independent software decoder for Media Foundation and an optional portable player.
 
-## Play a video
+## Use Explorer, Photos and Media Player
 
-1. Download **BetterHevc.exe** from the [latest release](https://github.com/Shaunfurtado/better-hevc/releases/latest). Put it in a folder you can keep, such as a folder under Downloads.
+1. Download the [Windows support kit](https://github.com/Shaunfurtado/better-hevc/releases/download/v0.2.0/BetterHEVC-Windows-x64.zip), extract the ZIP and open **BetterHevc.Windows.exe**.
+2. Drop a recording on the window. It checks whether Explorer can produce a thumbnail and whether Windows can decode a frame. Choose **Open in Photos** or **Open in Media Player** to check the original file in that app.
+3. For missing previews, choose **Thumbnail setup → Enable thumbnails**. This installs a per-user Explorer thumbnail provider for MOV, MP4, M4V, HEVC and H265. The first setup downloads the verified Icaros archive from its publisher. Select **Restore previous handlers** in the same window to undo it.
+
+If Windows needs a decoder, the kit can request registration of an OEM codec already staged on a Windows 11 24H2 or later PC. It can also open Microsoft's manufacturer listing to check eligibility. This depends on the device. If double-click already opens another app, **Windows default apps** lets you choose the association yourself. [Windows kit guide](native/windows-support.md) · [Explorer setup](shell/README.md) · [Manufacturer listing](https://apps.microsoft.com/detail/9n4wgh0z6vhq)
+
+The kit includes an optional **Desktop decoder preview**. Choose **Install** in its setup window to register an independent x64 software decoder for desktop Media Foundation clients. This step asks for administrator permission. **Remove** restores the prior catalog. On a clean x64 Windows Server runner, a normal Windows Source Reader automatically selected this decoder and produced frames. On the OEM-equipped Windows 11 laptop, both inbox apps played the files successfully with Microsoft's codec installed. We could not attribute their sustained playback to Better HEVC. [Native integration results](docs/windows-integration.md) · [Desktop preview](codec/desktop/README.md)
+
+## Play a video in the portable player
+
+The optional portable player works independently of Windows' HEVC codec. It can reuse an existing x64 VLC installation.
+
+1. Download [BetterHevc.exe](https://github.com/Shaunfurtado/better-hevc/releases/download/v0.1.0/BetterHevc.exe). Put it in a folder you can keep, such as a folder under Downloads.
 2. Double-click it. If it asks for an engine, click **Download engine**. This retrieves the official 83 MB VideoLAN archive, verifies its SHA-256, and extracts it beside the player. Allow about 270 MiB of free space for setup. A compatible 64-bit VLC installation skips the download.
 3. Drop a video on the window or click **Choose videos**. Drop several to play them in order. After setup, playback works offline.
 
@@ -35,7 +47,13 @@ The [playback audit](docs/playback-audit.md) measures the actual application, in
 
 ## Build and test
 
-Run these commands from PowerShell in this checkout.
+Build the Windows integration kit from PowerShell with Visual Studio 2022 C++ x64 Build Tools, the Windows SDK and CMake. Its executables and instructions are packaged together under `dist`.
+
+```powershell
+.\build-windows-kit.ps1
+```
+
+For the portable player, run the following commands.
 
 ```powershell
 .\build.ps1

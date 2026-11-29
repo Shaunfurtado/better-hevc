@@ -17,3 +17,14 @@ Run `./shell/build.ps1` from a Windows x64 checkout with Visual Studio 2022 C++ 
 Run `./shell/Test-Thumbnails.ps1` with an FFmpeg build that includes libx265. The test creates a short synthetic HEVC Range Extensions 4:4:4 MOV. It copies that clip to a randomly named file extension, checks extraction before and after enabling the provider for that extension, and checks another new file after restoring it. The registry test covers repeated restore, restoration of typed values and a subsequent provider change. Fixtures, cache and extracted runtime remain in the ignored build directory. The download comes from the upstream release.
 
 On the Windows 11 x64 development laptop, both IShellItemImageFactory with SIIGBF_THUMBNAILONLY and IThumbnailCache with WTS_FORCEEXTRACTION produced a 256 × 144 image with red and blue pixel samples at the expected positions. Extraction on the unregistered test extension failed before and after. The stock MOV handler on this machine also failed on that particular 4:4:4 fixture. This checks fresh extraction through Windows Shell without replacing the laptop's real video handlers. The test does not inspect the surrogate's integrity token.
+
+### Thumbnail latency
+
+Run `./shell/Test-Thumbnails.ps1 -Benchmark` to generate the two fixtures and time Windows Shell at a requested thumbnail size of 256 pixels. On Windows 11 build 26300 with a Ryzen 7 5800H, three independent registrations on throwaway extensions produced these ranges in milliseconds. Each run used a new copy of each fixture and a new probe process.
+
+| One-second synthetic MOV | First forced extraction | Forced p50 | Forced p95 | Cache-only p50 | Cache-only p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 320 × 180, HEVC 4:4:4, 5 fps, two-color card | 104–134 | 20.4–25.3 | 24.4–35.7 | 4.2–6.0 | 4.6–7.1 |
+| 3840 × 2160, HEVC Main 10, 24 fps, moving FFmpeg test pattern | 221–255 | 124.7–130.0 | 134.2–170.1 | 4.0–4.3 | 4.7–4.8 |
+
+Each run timed one initial forced extraction, 20 forced extractions of the same file and 20 `WTS_INCACHEONLY` calls. Timing covers shell-item creation, thumbnail-cache interface acquisition and bitmap retrieval inside the caller. Each p50 is the median. Each p95 is the nineteenth sorted duration of 20. OS file caches and thumbnail surrogates could already be warm. The UHD fixture is 2,886,657 bytes. Long camera recordings, complex scenes and folder-wide concurrent loading can produce different timings.

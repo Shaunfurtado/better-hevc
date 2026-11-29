@@ -28,7 +28,15 @@ $build = .\codec\package\build.ps1
 $build
 ```
 
-The builder validates the manifest with MakeAppx and returns the location of the unsigned MSIX, its unpacked layout, and two standalone diagnostics. Each build gets a fresh directory inside `build/codec-package`.
+The builder validates the manifest with MakeAppx and returns the location of the unsigned MSIX, its unpacked layout, and three standalone diagnostics. Each build gets a fresh directory inside `build/codec-package`.
+
+To exercise Windows' default `Windows.Media.Playback.MediaPlayer` pipeline, run the returned checker against a video with movement:
+
+```powershell
+& $build.CheckDefaultPlayer .\codec\fixtures\main.mov
+```
+
+This standalone WinRT host selects its own default decoder, subscribes to video frame events and reads back RGB pixels from an offscreen Direct3D 11 surface. It requires three distinct pictures with color variation and 100 ms of playback progress. Exit code 0 is a pass, 1 means playback was not demonstrated, and 2 indicates a harness or input setup error. Output includes the player and GPU capture HRESULTs. A graphics failure, missing GUI session, or a static fixture can also prevent this test passing. The actual Photos and Media Player applications may have different codec-selection policies.
 
 Use a disposable Windows test account with Developer Mode already enabled to test the unpacked layout. Supply one **Main** and one **Main 10** HEVC video. The test registers only the development package for the current account, opens the app service by package family, decodes the clips through its exact OS activation object, prints frame counts and SHA-256 hashes, then removes its temporary registration.
 

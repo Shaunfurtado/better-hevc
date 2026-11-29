@@ -5,12 +5,15 @@
 #include <thumbcache.h>
 #include <shlwapi.h>
 #include <cstdio>
+#include <algorithm>
+#include <chrono>
 #include <vector>
 #include <wrl/client.h>
 
 using Microsoft::WRL::ComPtr;
-static HRESULT thumbnail(PCWSTR file, bool force, HBITMAP *out) {
-    if (force) {
+enum class Extraction { Normal, Force, Cached };
+static HRESULT thumbnail(PCWSTR file, Extraction mode, HBITMAP *out) {
+    if (mode != Extraction::Normal) {
         ComPtr<IShellItem> item;
         HRESULT result = SHCreateItemFromParsingName(file, nullptr, IID_PPV_ARGS(&item));
         if (FAILED(result)) return result;
@@ -18,7 +21,8 @@ static HRESULT thumbnail(PCWSTR file, bool force, HBITMAP *out) {
         result = CoCreateInstance(CLSID_LocalThumbnailCache, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&cache));
         if (FAILED(result)) return result;
         ComPtr<ISharedBitmap> image;
-        result = cache->GetThumbnail(item.Get(), 256, WTS_FORCEEXTRACTION, &image, nullptr, nullptr);
+        const WTS_FLAGS flags = mode == Extraction::Force ? WTS_FORCEEXTRACTION : WTS_INCACHEONLY;
+        result = cache->GetThumbnail(item.Get(), 256, flags, &image, nullptr, nullptr);
         if (FAILED(result)) return result;
         return image->Detach(out);
     }
@@ -29,11 +33,47 @@ static HRESULT thumbnail(PCWSTR file, bool force, HBITMAP *out) {
     return item->GetImage(size, SIIGBF_THUMBNAILONLY, out);
 }
 
+static HRESULT timed(PCWSTR file, Extraction mode, double& elapsed) {
+    HBITMAP bitmap = nullptr;
+    const auto start = std::chrono::steady_clock::now();
+    const HRESULT result = thumbnail(file, mode, &bitmap);
+    elapsed = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    if (bitmap) DeleteObject(bitmap);
+    return SUCCEEDED(result) && !bitmap ? E_UNEXPECTED : result;
+}
+
+static int benchmark(PCWSTR file) {
+    double first = 0;
+    if (FAILED(timed(file, Extraction::Force, first))) return 1;
+    std::printf("First forced 256px extraction, ms: %.3f\n", first);
+    for (auto mode : {Extraction::Force, Extraction::Cached}) {
+        std::vector<double> samples(20);
+        for (double& sample : samples) {
+            const HRESULT result = timed(file,mode,sample);
+            if (FAILED(result)) {
+                std::printf("Thumbnail benchmark failed, HRESULT 0x%08lx\n",static_cast<unsigned long>(result));
+                return 1;
+            }
+        }
+        std::sort(samples.begin(),samples.end());
+        std::printf("%s n=20, ms p50=%.3f p95=%.3f max=%.3f\n",
+            mode == Extraction::Force ? "Force extraction" : "Cache only",
+            (samples[9]+samples[10])/2.0, samples[18], samples.back());
+    }
+    return 0;
+}
+
 int wmain(int argc, wchar_t **argv) {
     if (argc != 2 && argc != 3) return 2;
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 3;
+    if (argc == 3 && wcscmp(argv[2],L"--benchmark") == 0) {
+        const int result = benchmark(argv[1]);
+        CoUninitialize();
+        return result;
+    }
+    if (argc == 3 && wcscmp(argv[2],L"--force") != 0) { CoUninitialize(); return 2; }
     HBITMAP bitmap = nullptr;
-    HRESULT result = thumbnail(argv[1], argc == 3, &bitmap);
+    HRESULT result = thumbnail(argv[1], argc == 3 ? Extraction::Force : Extraction::Normal, &bitmap);
     if (FAILED(result) || !bitmap) {
         std::printf("No thumbnail, HRESULT 0x%08lx\n", static_cast<unsigned long>(result));
         CoUninitialize();

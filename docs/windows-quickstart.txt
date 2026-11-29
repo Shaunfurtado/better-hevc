@@ -8,7 +8,7 @@ For missing thumbnails, choose Thumbnail setup, then Enable thumbnails. The firs
 
 For a supported phone file without a Windows decoder, Register device codec can recover a manufacturer package already staged on Windows 11 24H2 or later. Device codec in Store opens Microsoft's official manufacturer listing. Availability depends on the device. The portable kit does not include a Microsoft codec.
 
-The independent Better HEVC decoder is a separate developer preview. See the release notes for the tested apps, formats and installation requirements.
+To try the independent software decoder, choose Desktop decoder preview and then Install. This optional step asks for administrator permission to register an x64 desktop Media Foundation decoder. Reopen the same setup and choose Remove to undo it. Windows desktop clients can discover this decoder automatically. Photos and modern Media Player support depends on the host app and system. See the release notes for the tests. The separate app-service package is for development.
 
 The kit runs under your account. Windows default apps opens Settings if you want to change what double-clicking a video does.
 

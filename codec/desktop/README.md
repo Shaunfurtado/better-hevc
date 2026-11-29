@@ -6,7 +6,11 @@ The preview requires Windows x64 and administrator access. It registers one x64 
 
 ## Install or remove
 
-Extract the complete preview. Close playback applications. In an elevated 64-bit PowerShell window opened in the extracted folder, run:
+Extract the complete preview and open **BetterHevcDesktopSetup.exe**. Close playback applications. Choose **Install decoder** and approve the Windows administrator prompt. Reopen a desktop media application. To undo the change, open the same setup and choose **Remove decoder**. The unsigned preview shows an unknown publisher at the Windows prompt. Verify the archive digest published with the release.
+
+Setup obtains administrator privileges only after you select an action. It checks the payload against hashes embedded in the launcher, stages verified files in an administrator-only location, and executes the bundled setup script. Removal also works from a copy of the original launcher without its companion files.
+
+For command-line installation, open an elevated 64-bit PowerShell window in the extracted folder and run:
 
 ```powershell
 .\DesktopCodec.ps1 Install
@@ -41,4 +45,8 @@ For a full machine-wide discovery and rollback test, use an elevated **disposabl
 .\codec\desktop\Test-DesktopCodec.ps1 -Fixture .\codec\fixtures\main.mov
 ```
 
-The acceptance script requires an initially absent test component. It builds the payload, installs twice, verifies ordinary enumeration and activation, tests automatic decode in a fresh process, removes the component, checks its absence and repeats removal. It never sets a preferred decoder. Interactive verification in specific Photos and Media Player versions requires a Windows desktop with those applications installed.
+The acceptance script requires an initially absent test component. It builds the payload, checks the setup launcher's controls and hashes without requesting elevation, installs twice, verifies ordinary enumeration and activation, tests automatic decode in a fresh process, removes the component, checks its absence and repeats removal. On a disposable Windows Server 2022 runner the HEVC decoder count changed from zero to one, the Source Reader reported this DLL as the decoder and produced three 96 × 64 frames, and the decoder count returned to zero after removal. Interactive verification in specific Photos and Media Player versions requires a Windows desktop with those applications installed. [Recorded run](https://github.com/Shaunfurtado/better-hevc/actions/runs/46288974552)
+
+## ARM64 CI payload
+
+Run `codec/desktop/Stage-Arm64CI.ps1` on a machine with the Visual Studio ARM64 C++ tools and a Windows SDK. The script builds the shared library, transform, native default-player checker and registration probe into separate ARM64 directories. It verifies the machine type in each delivered binary and stages the CLI test files in `build/arm64-host-test`. Use Visual Studio 2022 or Visual Studio 2026 with CMake 4.2 or newer. The public desktop installer targets x64. ARM64 integration results require execution on an ARM64 Windows machine.

@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$PackageDirectory,
-    [Parameter(Mandatory)][string]$KnownGoodHevc
+    [Parameter(Mandatory)][string]$KnownGoodHevc,
+    [string]$UnsupportedProfileHevc
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
@@ -11,6 +12,7 @@ $video = (Get-Item -LiteralPath $KnownGoodHevc).FullName
 $helper = Join-Path $dir 'BetterHevc.Check.exe'
 $ui = Join-Path $dir 'BetterHevc.Windows.exe'
 $thumbSetup = Test-Path -LiteralPath (Join-Path $dir 'BetterHevcThumbnails.exe')
+$desktopSetup = Test-Path -LiteralPath (Join-Path $dir 'Desktop decoder preview/BetterHevcDesktopSetup.exe')
 $native = (& $helper $video | Out-String) | ConvertFrom-Json
 if ($LASTEXITCODE -or !$native.hevc -or !$native.thumbnail -or !$native.decoded) {
     throw "Fixture requires working Windows HEVC decode and thumbnail extraction. Results: $($native.decodeHresult), $($native.thumbnailHresult)"
@@ -50,6 +52,7 @@ function Test-Window([string[]]$arguments, [string[]]$required, [bool]$canOpen) 
             throw 'The UI offered to change the Windows codec unnecessarily.'
         }
         if ([bool](Get-Control $window ('Thumbnail setup' + [char]0x2026)) -ne $thumbSetup) { throw 'Thumbnail setup detection failed.' }
+        if ([bool](Get-Control $window ('Desktop decoder preview' + [char]0x2026)) -ne $desktopSetup) { throw 'Desktop decoder preview detection failed.' }
     } finally {
         if (!$app.HasExited) {
             [void]$app.CloseMainWindow()
@@ -65,4 +68,10 @@ $labels = @(
     "Windows HEVC decoder    Decoded $($native.frameWidth) $([char]0xd7) $($native.frameHeight) $($native.pixelFormat) frame"
 )
 Test-Window @('"' + $video + '"') $labels $true
+if ($UnsupportedProfileHevc) {
+    $unsupported = (Get-Item -LiteralPath $UnsupportedProfileHevc).FullName
+    $result = (& $helper $unsupported | Out-String) | ConvertFrom-Json
+    if ($result.decoded -or !$result.hevc -or $result.hevcProfile -le 3) { throw 'Expected a recognized HEVC track beyond profile 3 that this Source Reader cannot decode.' }
+    Test-Window @('"' + $unsupported + '"') @("The Source Reader could not decode HEVC profile $($result.hevcProfile). Try opening the original in Photos or Media Player. These apps can support additional formats.") $true
+}
 'PASS standalone Windows kit, idle state, native thumbnail, mapped HEVC frame and file actions'

@@ -1,11 +1,13 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([string]$SourceArchive, [string]$OutputDirectory)
+param([string]$SourceArchive, [string]$OutputDirectory, [ValidateSet('x64','ARM64')][string]$Architecture = 'x64')
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-$work = [IO.Directory]::CreateDirectory((Join-Path $root 'build/native-work')).FullName
-if (!$OutputDirectory) { $OutputDirectory = Join-Path $root 'build/codec-decoder' }
+$tools = & (Join-Path $PSScriptRoot '../Get-BuildTools.ps1') -Architecture $Architecture
+$suffix = if ($Architecture -eq 'ARM64') { '-arm64' } else { '' }
+$work = [IO.Directory]::CreateDirectory((Join-Path $root "build/native-work$suffix")).FullName
+if (!$OutputDirectory) { $OutputDirectory = Join-Path $root "build/codec-decoder$suffix" }
 $out = [IO.Directory]::CreateDirectory([IO.Path]::GetFullPath($OutputDirectory)).FullName
 $archiveName = 'libde265-1.1.3.tar.gz'
 $url = 'https://github.com/strukturag/libde265/releases/download/v1.1.3/' + $archiveName
@@ -29,7 +31,7 @@ if ($LASTEXITCODE) { throw 'Could not extract the verified libde265 source archi
 $source = Join-Path $work 'libde265-1.1.3'
 $lib = Join-Path $work 'lib'
 $transform = Join-Path $work 'transform'
-$generator = @('-G','Visual Studio 17 2022','-A','x64')
+$generator = @('-G',$tools.Generator,'-A',$Architecture)
 & cmake -S $source -B $lib @generator '-DCMAKE_POLICY_DEFAULT_CMP0091=NEW' '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded' '-DENABLE_DECODER=OFF' '-DENABLE_SDL=OFF' '-DENABLE_AVX512=OFF' "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE=$out" "-DCMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE=$out"
 if ($LASTEXITCODE) { throw 'Could not configure the upstream decoder library.' }
 & cmake --build $lib --config Release --target de265 --parallel 6

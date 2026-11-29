@@ -98,8 +98,11 @@ namespace BetterHevc.WindowsSupport
             AddRow(layout, Row(register, store));
             var thumbnails = Action("Thumbnail setup…", delegate { Launch(Path.Combine(directory, "BetterHevcThumbnails.exe")); });
             thumbnails.Visible = File.Exists(Path.Combine(directory, "BetterHevcThumbnails.exe"));
+            var desktopSetup = Path.Combine(directory, "Desktop decoder preview", "BetterHevcDesktopSetup.exe");
+            var desktop = Action("Desktop decoder preview…", delegate { Launch(desktopSetup); });
+            desktop.Visible = File.Exists(desktopSetup);
             var defaults = Action("Windows default apps…", delegate { Launch("ms-settings:defaultapps"); });
-            AddRow(layout, Row(thumbnails, defaults));
+            AddRow(layout, Row(thumbnails, desktop, defaults));
             message.AutoSize = true; message.MaximumSize = new Size(570, 0);
             AddRow(layout, message); Controls.Add(layout);
             AllowDrop = true;
@@ -208,7 +211,7 @@ namespace BetterHevc.WindowsSupport
             decoder.Text = "Windows HEVC decoder    " + detail;
             bool unsupportedProfile = report.hevc && !report.decoded && report.hevcProfile > 3;
             offerOem = report.hevc && !report.decoded && !unsupportedProfile;
-            message.Text = unsupportedProfile ? "This file uses HEVC profile " + report.hevcProfile + ". Microsoft's documented decoder supports Main, Main 10 and Main Still Picture."
+            message.Text = unsupportedProfile ? "The Source Reader could not decode HEVC profile " + report.hevcProfile + ". Try opening the original in Photos or Media Player. These apps can support additional formats."
                 : offerOem ? "Windows could read the HEVC track. Try registering a device codec already on this PC, or check device eligibility in Microsoft Store."
                 : report.thumbnailStatus == "file-unavailable" ? "Windows could not access the selected file."
                 : report.decoded && !report.thumbnail ? "Windows decoded the video. Check Explorer’s thumbnail settings or open Thumbnail setup."

@@ -13,17 +13,19 @@ jobs:
       - name: Check diagnostic exit codes and file handling
         shell: powershell
         run: .\tests\Probe-Contract.ps1
-      - name: Build the Windows integration kit
-        shell: powershell
-        run: .\build-windows-kit.ps1
       - name: Compile the pinned decoder and check all reference pixels
         shell: powershell
         run: |
           .\codec\decoder\build.ps1
           .\codec\decoder\Test-Pixels.ps1
-      - name: Test system-wide desktop decoding and complete removal on the disposable runner
+      - name: Build the Windows integration kit
         shell: powershell
-        run: .\codec\desktop\Test-DesktopCodec.ps1
+        run: .\build-windows-kit.ps1 -DecoderDirectory build\codec-decoder
       - name: Validate the app-service package
         shell: powershell
-        run: .\codec\package\build.ps1
+        run: |
+          $build = .\codec\package\build.ps1
+          Add-Content -Encoding utf8 $env:GITHUB_ENV "DEFAULT_PLAYER=$($build.CheckDefaultPlayer)"
+      - name: Test system-wide desktop decoding and complete removal on the disposable runner
+        shell: powershell
+        run: .\codec\desktop\Test-DesktopCodec.ps1 -CheckDefaultPlayer $env:DEFAULT_PLAYER

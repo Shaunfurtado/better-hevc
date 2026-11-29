@@ -29,7 +29,7 @@ fs::path modulePath(HMODULE target) {
 
 fs::path installedDirectory() {
     PWSTR path = nullptr;
-    check(SHGetKnownFolderPath(FOLDERID_ProgramFilesX64, KF_FLAG_DEFAULT, nullptr, &path), "Locate Program Files");
+    check(SHGetKnownFolderPath(FOLDERID_ProgramFiles, KF_FLAG_DEFAULT, nullptr, &path), "Locate Program Files");
     fs::path parent(path);
     CoTaskMemFree(path);
     return parent / L"Better HEVC Desktop Codec";

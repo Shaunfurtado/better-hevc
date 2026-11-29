@@ -15,9 +15,9 @@ namespace BetterHevc.Shell
         static extern void SHChangeNotify(int change, uint flags, IntPtr item1, IntPtr item2);
         static void Refresh() { SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); }
         static void Check(bool ok, string message) { if (!ok) throw new InvalidOperationException(message); }
-        static int Extract(string checker, string file, bool force)
+        static int Extract(string checker, string file, string mode)
         {
-            using (var child = Process.Start(new ProcessStartInfo(checker, "\"" + file + "\"" + (force ? " --force" : ""))
+            using (var child = Process.Start(new ProcessStartInfo(checker, "\"" + file + "\" " + mode)
                 { UseShellExecute = false }))
             {
                 if (!child.WaitForExit(30000)) { child.Kill(); throw new TimeoutException("Shell test timed out."); }
@@ -56,7 +56,7 @@ namespace BetterHevc.Shell
         }
         static int Main(string[] args)
         {
-            if (args.Length != 3) return 2;
+            if (args.Length != 3 && !(args.Length == 5 && args[3] == "--benchmark")) return 2;
             var work = Path.GetFullPath(args[0]);
             string key = Guid.NewGuid().ToString("N");
             string scratchPath = @"Software\BetterHevcThumbnailTest-" + key;
@@ -79,23 +79,31 @@ namespace BetterHevc.Shell
                         var setup = new ThumbnailState(live, state);
                         var before = FreshCopy(work, args[2], ext);
                         files.Add(before);
-                        Check(Extract(args[1], before, false) != 0, "Unexpected matching thumbnail before registration.");
+                        Check(Extract(args[1], before, "") != 0, "Unexpected matching thumbnail before registration.");
                         try
                         {
                             setup.Enable(types, bridge);
                             Refresh();
-                            foreach (bool force in new[] { false, true })
+                            foreach (string mode in new[] { "", "--force" })
                             {
                                 var path = FreshCopy(work, args[2], ext);
                                 files.Add(path);
-                                Check(Extract(args[1], path, force) == 0, "Shell did not return the expected red / blue content.");
+                                Check(Extract(args[1], path, mode) == 0, "Shell did not return the expected red / blue content.");
+                            }
+                            if (args.Length == 5) {
+                                foreach (string fixture in new[] {args[2], args[4]}) {
+                                    Console.WriteLine("Benchmark movie: " + Path.GetFileName(fixture));
+                                    var path = FreshCopy(work, fixture, ext);
+                                    files.Add(path);
+                                    Check(Extract(args[1], path, "--benchmark") == 0, "Thumbnail benchmark failed.");
+                                }
                             }
                         }
                         finally { setup.Remove(types); Refresh(); }
                         Check(live.OpenSubKey(ext) == null, "Test registration remains.");
                         var after = FreshCopy(work, args[2], ext);
                         files.Add(after);
-                        Check(Extract(args[1], after, false) != 0, "Unexpected matching thumbnail after restoration.");
+                        Check(Extract(args[1], after, "") != 0, "Unexpected matching thumbnail after restoration.");
                     }
                 }
                 Console.WriteLine("Download integrity, offline reuse, handler restoration and Explorer content checks passed.");
