@@ -1,6 +1,6 @@
 # Better HEVC
 
-Better HEVC helps Windows 11 x64 show phone video thumbnails in Explorer and open original recordings in Photos or modern Media Player. It also includes an independent software decoder for Media Foundation and an optional portable player.
+Better HEVC adds Explorer thumbnails for phone videos on Windows 11 x64. It can check an original recording, open it in Photos or modern Media Player, and recover eligible OEM codec registration. It also includes an independent Media Foundation decoder for compatible apps. **Photos and Media Player still requested a codec in our extension-free Windows 11 ARM64 test.** [Test results](docs/windows-integration.md)
 
 ## Use Explorer, Photos and Media Player
 

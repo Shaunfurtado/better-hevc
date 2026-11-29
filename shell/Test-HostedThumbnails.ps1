@@ -18,7 +18,7 @@ $work = [IO.Directory]::CreateDirectory((Join-Path $env:ProgramData $task)).Full
 $result = [IO.Directory]::CreateDirectory((Join-Path $work 'results')).FullName
 $secret = [guid]::NewGuid().ToString('N') + 'aA1!'
 $ephemeral = $null
-$scheduled = $false
+$process = $null
 try {
     $ephemeral=New-LocalUser -Name $name -Password (ConvertTo-SecureString $secret -AsPlainText -Force) -Description 'Ephemeral thumbnail acceptance account'
     $users=Get-LocalGroup -SID 'S-1-5-32-545'
@@ -50,23 +50,18 @@ finally { [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'results/exit.txt'),[
 exit $status
 '@ | Set-Content -LiteralPath $worker -Encoding UTF8
     $exe=Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell/v1.0/powershell.exe'
-    $action=New-ScheduledTaskAction -Execute $exe -Argument ('-NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $worker + '"') -WorkingDirectory $work
-    $settings=New-ScheduledTaskSettingsSet -ExecutionTimeLimit (New-TimeSpan -Minutes 6)
-    Register-ScheduledTask -TaskName $task -Action $action -Settings $settings -User "$env:COMPUTERNAME\$name" -Password $secret -RunLevel Limited | Out-Null
-    $scheduled=$true
-    Start-ScheduledTask -TaskName $task
-    $end=[DateTime]::UtcNow.AddMinutes(5)
+    $credential=[Management.Automation.PSCredential]::new("$env:COMPUTERNAME\$name",(ConvertTo-SecureString $secret -AsPlainText -Force))
+    if ((Get-Service seclogon).Status -ne 'Running') { Start-Service seclogon }
+    $process=Start-Process -FilePath $exe -ArgumentList ('-NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "'+$worker+'"') -WorkingDirectory $work -Credential $credential -LoadUserProfile -WindowStyle Hidden -PassThru
+    Write-Host "Started the dedicated standard-account worker in session $($process.SessionId)."
+    $finished=$process.WaitForExit(180000)
     $output=Join-Path $result 'exit.txt'
-    while (!(Test-Path -LiteralPath $output) -and [DateTime]::UtcNow -lt $end) {
-        Start-Sleep -Seconds 2
-        $info=Get-ScheduledTaskInfo -TaskName $task
-        if ($info.LastRunTime.Year -gt 2020 -and (Get-ScheduledTask -TaskName $task).State -eq 'Ready') { break }
-    }
     $log=Join-Path $result 'output.txt'
     if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log }
-    if (!(Test-Path -LiteralPath $output)) { throw "Dedicated account failed to finish, scheduler result $($info.LastTaskResult)." }
+    if (!$finished) { throw 'Dedicated standard-account worker exceeded three minutes.' }
+    if (!(Test-Path -LiteralPath $output)) { throw "Standard-account PowerShell did not return a result (exit $($process.ExitCode))." }
     if ([IO.File]::ReadAllText($output) -ne '0') { throw 'Dedicated standard-account thumbnail acceptance failed.' }
 } finally {
-    if ($scheduled) { Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName $task -Confirm:$false }
+    if ($process) { if (!$process.HasExited) { $process.Kill() }; $process.Dispose() }
     if ($ephemeral) { Remove-LocalUser -SID $ephemeral.SID }
 }
