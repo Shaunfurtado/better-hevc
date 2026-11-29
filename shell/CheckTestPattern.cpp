@@ -3,11 +3,13 @@
 #include <shlobj.h>
 #include <shobjidl.h>
 #include <thumbcache.h>
+#include <propsys.h>
 #include <shlwapi.h>
 #include <cstdio>
 #include <algorithm>
 #include <chrono>
 #include <vector>
+#include <string>
 #include <wrl/client.h>
 #include <mfapi.h>
 #include <mfidl.h>
@@ -65,6 +67,27 @@ static int benchmark(PCWSTR file) {
     return 0;
 }
 
+static constexpr wchar_t productId[]=L"{8119A163-FC83-4D02-B110-8CCCE6ABAFD5}";
+static void diagnoseProvider(PCWSTR file) {
+    CLSID id{};
+    CLSIDFromString(productId,&id);
+    ComPtr<IThumbnailProvider> provider;
+    HRESULT hr=CoCreateInstance(id,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&provider));
+    std::printf("Direct per-user thumbnail COM activation: 0x%08lx\n",static_cast<unsigned long>(hr));
+    if (FAILED(hr)) return;
+    ComPtr<IInitializeWithStream> init;
+    ComPtr<IStream> stream;
+    hr=provider.As(&init);
+    if (SUCCEEDED(hr)) hr=SHCreateStreamOnFileEx(file,STGM_READ|STGM_SHARE_DENY_WRITE,0,FALSE,nullptr,&stream);
+    if (SUCCEEDED(hr)) hr=init->Initialize(stream.Get(),STGM_READ);
+    HBITMAP bitmap=nullptr;
+    WTS_ALPHATYPE alpha{};
+    if (SUCCEEDED(hr)) hr=provider->GetThumbnail(256,&bitmap,&alpha);
+    std::printf("Direct IInitializeWithStream and GetThumbnail: 0x%08lx, bitmap present=%s\n",
+        static_cast<unsigned long>(hr),bitmap ? "yes" : "no");
+    if (bitmap) DeleteObject(bitmap);
+}
+
 int wmain(int argc, wchar_t **argv) {
     if (argc != 2 && argc != 3) return 2;
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 3;
@@ -93,20 +116,24 @@ int wmain(int argc, wchar_t **argv) {
         CoUninitialize();
         return result;
     }
-    bool bars = argc == 3 && (!wcscmp(argv[2],L"--bars") || !wcscmp(argv[2],L"--bars-force"));
-    bool force = argc == 3 && (!wcscmp(argv[2],L"--force") || !wcscmp(argv[2],L"--bars-force"));
-    if (argc == 3 && !bars && !force) { CoUninitialize(); return 2; }
-    if (bars) {
+    const std::wstring option=argc == 3 ? argv[2] : L"";
+    const bool product=option==L"--product-bars" || option==L"--product-bars-force" || option==L"--product-red-blue" || option==L"--product-red-blue-force";
+    const bool bars=option==L"--bars" || option==L"--bars-force" || option==L"--product-bars" || option==L"--product-bars-force";
+    const bool force=option==L"--force" || option==L"--bars-force" || option==L"--product-bars-force" || option==L"--product-red-blue-force";
+    if (argc == 3 && !bars && !force && !product) { CoUninitialize(); return 2; }
+    if (bars || product) {
         wchar_t binding[128]{};
         DWORD count = ARRAYSIZE(binding);
         HRESULT query = AssocQueryStringW(ASSOCF_NONE,ASSOCSTR_SHELLEXTENSION,PathFindExtensionW(argv[1]),
             L"{E357FCCD-A995-4576-B01F-234630154E96}",binding,&count);
         std::printf("Shell association query: HRESULT 0x%08lx, handler %ls\n",static_cast<unsigned long>(query),binding);
+        if (product && (FAILED(query) || _wcsicmp(binding,productId))) { CoUninitialize(); return 7; }
     }
     HBITMAP bitmap = nullptr;
     HRESULT result = thumbnail(argv[1], force ? Extraction::Force : Extraction::Normal, &bitmap);
     if (FAILED(result) || !bitmap) {
         std::printf("No thumbnail, HRESULT 0x%08lx\n", static_cast<unsigned long>(result));
+        if (product) diagnoseProvider(argv[1]);
         CoUninitialize();
         return 1;
     }
