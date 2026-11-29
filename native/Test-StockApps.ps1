@@ -10,7 +10,9 @@ param(
     [switch]$RequirePackagePlayback,
     [switch]$ObserveOnly,
     [switch]$IsolatedDesktop,
-    [switch]$HostedActivationDiagnostics
+    [switch]$HostedActivationDiagnostics,
+    [ValidateSet('Microsoft.Windows.Photos','Microsoft.ZuneMusic')][string]$OnlyApp,
+    [string]$ProgressFile
 )
 $ErrorActionPreference = 'Stop'
 if (!$Helper) { $Helper = Join-Path $PSScriptRoot '../dist/BetterHevc.Check.exe' }
@@ -104,6 +106,25 @@ function Get-AppViews($package) {
 function Get-TraceLines {
     if ($tracePath -and (Test-Path -LiteralPath $tracePath)) { Get-Content -LiteralPath $tracePath }
 }
+function Save-Observation($app, $stage, $details) {
+    if (!$ProgressFile) { return }
+    [pscustomobject]@{ app=$app; stage=$stage; observation=$details } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $ProgressFile -Encoding UTF8
+}
+function Open-WithShell($flag, $path) {
+    $child = New-Object Diagnostics.Process
+    try {
+        $child.StartInfo = New-Object Diagnostics.ProcessStartInfo($helperPath, ($flag+' "'+$path+'"'))
+        $child.StartInfo.UseShellExecute = $false
+        $child.StartInfo.CreateNoWindow = $true
+        $child.StartInfo.RedirectStandardOutput = $true
+        [void]$child.Start()
+        if (!$child.WaitForExit(8000)) {
+            try { $child.Kill() } catch [InvalidOperationException] { }
+            return [pscustomobject]@{ launched=$false; hresult='handoff-timeout' }
+        }
+        $child.StandardOutput.ReadToEnd() | ConvertFrom-Json
+    } finally { $child.Dispose() }
+}
 
 function Wait-WinRtResult($operation, $type, $timeout=2500) {
     $asTask = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
@@ -145,6 +166,7 @@ function Close-TestMediaSession($package, [string]$name, $priorHandles) {
 
 function Test-Host($package, [string]$flag, [string]$path) {
     $name = [IO.Path]::GetFileName($path)
+    Save-Observation $package.Name 'checking existing windows' $null
     if (@(Get-AppViews $package).Count) {
         return [pscustomobject]@{ app=$package.Name; version=[string]$package.Version; playback=$false; reason='pre-existing app window left untouched' }
     }
@@ -168,9 +190,11 @@ function Test-Host($package, [string]$flag, [string]$path) {
     $minimum = 0
     $maximum = 0
     try {
-        $launch = (& $helperPath $flag $path | Out-String) | ConvertFrom-Json
-        $activated = !$LASTEXITCODE -and $launch.launched
-        if ($activated) {
+        Save-Observation $package.Name 'opening original through shell' $null
+        $launch = Open-WithShell $flag $path
+        $activated = $launch.launched
+        Save-Observation $package.Name 'shell handoff complete' $launch
+        if ($activated -or $HostedActivationDiagnostics) {
             $timer = [Diagnostics.Stopwatch]::StartNew()
             $restarted = $false
             while ($timer.Elapsed.TotalSeconds -lt 20) {
@@ -183,6 +207,8 @@ function Test-Host($package, [string]$flag, [string]$path) {
                         if ($null -eq $targeted -and $lastSnapshot -gt 4) {
                             try { $targeted = [string](Open-TargetedFile $package $path) }
                             catch { $targeted = 'failed 0x' + $_.Exception.HResult.ToString('X8') }
+                            if ($targeted -eq 'True') { $activated = $true }
+                            Save-Observation $package.Name 'targeted WinRT handoff' @{ shell=$launch.hresult; winrt=$targeted; processes=@($processesSeen | Sort-Object) }
                         }
                     }
                     if (!$target) {
@@ -218,6 +244,9 @@ function Test-Host($package, [string]$flag, [string]$path) {
                         $bounds = $positions | Measure-Object -Minimum -Maximum
                         $minimum = $bounds.Minimum; $maximum = $bounds.Maximum
                     }
+                    if ($ProgressFile) {
+                        Save-Observation $package.Name 'observing target window' @{ named=$namedWindow; timeline=$maximum-$minimum; patterns=$patterns.Count; desktopModule=$desktopModule; moduleListRead=$moduleListRead }
+                    }
                     if ($maximum - $minimum -gt 10 -and $patterns.Count -eq 2) { break }
                     if (!$restarted -and $timer.Elapsed.TotalSeconds -gt 3 -and $maximum -eq $minimum) {
                         $play = Find-Named $window ([Windows.Automation.AutomationElement]::NameProperty) 'Play'
@@ -245,7 +274,7 @@ function Test-Host($package, [string]$flag, [string]$path) {
                 }
             } catch [Windows.Automation.ElementNotAvailableException] { }
         }
-        if ($HostedActivationDiagnostics -and !$namedWindow) {
+        if ($HostedActivationDiagnostics -and !$namedWindow -and !$env:BETTER_HEVC_TEST_COMBINED_ACTIVE) {
             $id = $package.PackageFamilyName + $(if ($flag -eq '--photos') { '!App' } else { '!Microsoft.ZuneMusic' })
             try {
                 $startEntry = [FixtureBars]::ActivateStartEntry($id)
@@ -319,6 +348,7 @@ try {
     Copy-Item -LiteralPath $clips[0] -Destination $clips[1]
     $flags = @('--photos','--media-player')
     $results = @(for ($i=0; $i -lt $packageNames.Count; $i++) {
+        if ($OnlyApp -and $OnlyApp -ne $packageNames[$i]) { continue }
         $package = $hosts[$packageNames[$i]]
         try { Test-Host $package $flags[$i] $clips[$i] }
         catch { [pscustomobject]@{ app=$package.Name; version=[string]$package.Version; playback=$false; error=$_.FullyQualifiedErrorId; stack=$_.ScriptStackTrace } }
@@ -327,7 +357,10 @@ try {
     $environment = [pscustomobject]@{ session=(Get-Process -Id $PID).SessionId; consoleSession=[FixtureBars]::WTSGetActiveConsoleSessionId()
         desktop=[FixtureBars]::Desktop(); explorerSessions=@(Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object SessionId)
         visibleRootWindows=$root.FindAll($scope::Children,$all).Count }
-    [pscustomobject]@{ profile=$Profile; desktopEnvironment=$environment; fixtureSha256=(Get-FileHash -LiteralPath $clips[0]).Hash; microsoftForCurrentUser=@(Get-MicrosoftHevc); traceEnabled=[bool]$tracePath; results=$results } | ConvertTo-Json -Depth 6
+    $hasher = [Security.Cryptography.SHA256]::Create()
+    try { $hash = [BitConverter]::ToString($hasher.ComputeHash([IO.File]::ReadAllBytes($clips[0]))).Replace('-','') }
+    finally { $hasher.Dispose() }
+    [pscustomobject]@{ profile=$Profile; desktopEnvironment=$environment; fixtureSha256=$hash; microsoftForCurrentUser=@(Get-MicrosoftHevc); traceEnabled=[bool]$tracePath; results=$results } | ConvertTo-Json -Depth 6
     if (!$ObserveOnly -and @($results | Where-Object { !$_.playback }).Count) { throw 'A stock app failed the moving-image and timeline checks.' }
     if ($RequirePackagePlayback -and @($results | Where-Object { !$_.attributedPlayback }).Count) {
         throw 'A sustained output sequence with the stock app caller identity was missing.'

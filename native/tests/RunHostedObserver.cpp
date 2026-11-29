@@ -18,5 +18,5 @@ int wmain(int argc, wchar_t** argv) {
     const auto script = root / L".github/scripts/Observe-HostedStockApps.ps1";
     if (!fs::is_regular_file(script)) return 2;
     return RunAsStandard(shell, L"\"" + shell.wstring() + L"\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" +
-        script.wstring() + L"\" -Profile " + profile + L" -ResultFile \"" + target.wstring() + L"\"", 150000);
+        script.wstring() + L"\" -Profile " + profile + L" -ResultFile \"" + target.wstring() + L"\"", 80000);
 }
